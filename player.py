@@ -3,6 +3,8 @@
 All players are defined here.
 """
 
+from __future__ import annotations
+
 from pieces import King
 from pieces import Queen
 from pieces import Rook

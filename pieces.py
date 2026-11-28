@@ -3,6 +3,8 @@
 All pieces are defined here.
 """
 
+from __future__ import annotations
+
 from pygame.surface import Surface
 
 from constants import Position
