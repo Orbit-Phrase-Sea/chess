@@ -5,10 +5,9 @@ All pieces are defined here.
 
 from pygame.surface import Surface
 
+from constants import Position
 import player
 
-
-type Position = tuple[int, int]
 
 
 class Piece:

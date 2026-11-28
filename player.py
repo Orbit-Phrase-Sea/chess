@@ -10,7 +10,7 @@ from pieces import Bishop
 from pieces import Knight
 from pieces import Pawn
 from pieces import Piece
-from pieces import Position
+from constants import Position
 
 
 class Player:

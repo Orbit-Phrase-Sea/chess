@@ -16,3 +16,6 @@ class Display:
     PIECE_THEME_ROOT_PATH: str = path.join('assets', 'piece_sets', 'cburnett')
     FONT_PATH: str = path.join('assets', 'fonts', 'nunito', 'Nunito-ExtraBold.ttf')
 
+
+type Position = tuple[int, int]
+
