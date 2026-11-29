@@ -339,6 +339,10 @@ class Player:
 
     def remove_selection(self) -> None:
         """Set self.selected_piece = None."""
+        if not self.has_selected_piece():
+            return
+
+        self.selected_piece.set_selected(False)
         self.selected_piece = None
 
 
