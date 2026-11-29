@@ -57,6 +57,8 @@ chess/
 ├── render_text.py          # Text rendering function for game result
 ├── constants.py            # Display configuration constants
 ├── pytest.ini              # Pytest configuration
+├── requirements.txt        # Basic requirements
+├── requirements-dev.txt    # Development requirements
 ├── .gitignore              # Git ignore rules
 ├── LICENSE                 # MIT license
 ├── assets/
@@ -85,7 +87,11 @@ cd chess
 ### Install Dependencies
 
 ```bash
-pip install pygame-ce pytest
+pip install -r requirements.txt
+```
+or for contributing:
+```bash
+pip install -r requirements-dev.txt
 ```
 
 ## Usage
