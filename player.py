@@ -34,6 +34,9 @@ class Player:
 
     def __init__(self, color: str, piece_setup: str='default') -> None:
         """Initialize Player."""
+        if color != 'b' and color != 'w':
+            raise ValueError('color must be "w" or "b"')
+
         if piece_setup not in ['default', 'king', 'empty']:
             raise ValueError('piece_setup must be one of: "default", "king", "empty"')
 
