@@ -255,6 +255,9 @@ class Player:
         Add the created piece to self.active_piece_list.
         Return the created piece after the promotion.
         """
+        if promotion_id < 1 or promotion_id > 4:
+            raise ValueError('promotion_id must be an integer between 1 and 4')
+
         for idx, piece in enumerate(self.active_piece_list):
             if type(piece) is not Pawn:
                 continue
