@@ -14,16 +14,17 @@ from pieces import King
 class ChessApp:
     """Chess app abstraction."""
 
-    def __init__(self) -> None:
+    def __init__(self, first_init: bool=True) -> None:
         """Chess app initial setup."""
-        pygame.init()
-        pygame.display.set_caption('Chess')
+        if first_init:
+            pygame.init()
+            pygame.display.set_caption('Chess')
 
-        self.clock = pygame.time.Clock()
-        self.screen = pygame.display.set_mode((Display.WIDTH, Display.HEIGHT))
+            self.clock = pygame.time.Clock()
+            self.screen = pygame.display.set_mode((Display.WIDTH, Display.HEIGHT))
 
-        self.board = pygame.image.load(Display.BOARD_IMAGE_PATH)
-        self.check_indicator = pygame.image.load(Display.CHECK_INDICATOR_IMAGE_PATH)
+            self.board = pygame.image.load(Display.BOARD_IMAGE_PATH)
+            self.check_indicator = pygame.image.load(Display.CHECK_INDICATOR_IMAGE_PATH)
 
         self.players: dict[str, Player] = {
                 'w' : Player('w'),
@@ -69,6 +70,16 @@ class ChessApp:
                 or (event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE)
             ):
                 self.running = False
+                break
+
+            if (
+                self.game_over
+                and event.type == pygame.KEYDOWN
+                and event.key == pygame.K_SPACE
+            ):
+                # Start new game
+                self.running = False
+                self.__init__(first_init=False)
                 break
 
             if self.promotion_in_progress:
