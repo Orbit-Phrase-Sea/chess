@@ -488,6 +488,7 @@ class Pawn(Piece):
             legal_moves.append(possible_moves[0])
             if (
                 not self.has_moved()
+                and self.position[1] == (1 if self.color == 'b' else 6)
                 and possible_moves[1] not in ally_piece_pos + opponent_piece_pos
             ):
                 legal_moves.append(possible_moves[1])
