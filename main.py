@@ -14,6 +14,9 @@ from pieces import King
 class ChessApp:
     """Chess app abstraction."""
 
+    history: list[tuple[int, list[str]]] = []
+
+
     def __init__(self, first_init: bool=True) -> None:
         """Chess app initial setup."""
         if first_init:
@@ -235,9 +238,18 @@ class ChessApp:
             else:
                 self.game_over = True
                 if in_check:
-                    self.outcome_text = f"{'white' if self.opponent_color=='w' else 'black'} won!"
+                    winner_id = 1 if self.opponent_color == 'w' else -1
+                    self.outcome_text = f"{'white' if winner_id == 1 else 'black'} won!"
                 else:
+                    winner_id = 0
                     self.outcome_text = 'stalemate'
+                self.history.append(
+                    (
+                        winner_id,
+                        self.players['w'].move_history_algebraic,
+                    )
+                )
+                Player.move_history_algebraic = []
 
             # No need to draw anything
             if not self.display_change:
