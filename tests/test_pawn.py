@@ -88,7 +88,7 @@ def test_pawn_promotion(players_setup, color_to_move, pawn_x, promote_id):
     assert expected_position == new_piece.get_position()
 
 
-@pytest.mark.parametrize('pawn_x', range(1, 6))
+@pytest.mark.parametrize('pawn_x', range(0, 7))
 @pytest.mark.parametrize('color_to_move', ['w', 'b'])
 def test_captures_en_passant(players_setup, color_to_move, pawn_x):
     players, opponent_color = players_setup('king', color_to_move)
@@ -102,25 +102,34 @@ def test_captures_en_passant(players_setup, color_to_move, pawn_x):
     players[color_to_move].add_piece(pawn, players[opponent_color])
     players[opponent_color].add_piece(opponent_pawn, players[color_to_move])
 
-    players[opponent_color].check_for_piece_selection((pawn_x+1, rank+direction*3))
-    players[opponent_color].move_selected_piece(
-        players[color_to_move],
-        (pawn_x+1, rank+direction*2),
-    )
-
     players[color_to_move].check_for_piece_selection((pawn_x, rank))
     players[color_to_move].move_selected_piece(
         players[opponent_color],
-        (pawn_x, rank+direction*2),
+        (pawn_x, rank+direction),
     )
 
-    expected_moves = [(pawn_x, rank+direction), (pawn_x+1, rank+direction)]
-    moves = opponent_pawn.find_legal_moves(
+    players[opponent_color].check_for_piece_selection((pawn_x+1, rank+direction*3))
+    players[opponent_color].move_selected_piece(
+        players[color_to_move],
+        (pawn_x+1, rank+direction),
+    )
+
+    expected_moves = [(pawn_x, rank+direction*2), (pawn_x+1, rank+direction*2)]
+    moves = pawn.find_legal_moves(
         players['b'],
         players['w'],
-        opponent_pawn.get_color(),
+        pawn.get_color(),
     )
 
+    players[color_to_move].check_for_piece_selection((pawn_x, rank+direction))
+    players[color_to_move].move_selected_piece(
+        players[opponent_color],
+        (pawn_x+1, rank+direction*2),
+    )
+
+
+    assert pawn.get_position() == (pawn_x+1, rank+direction*2)
+    assert opponent_pawn not in players[opponent_color].get_piece_objects()
     assert Counter(moves) == Counter(expected_moves)
 
 
