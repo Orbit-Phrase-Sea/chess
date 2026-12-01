@@ -434,3 +434,18 @@ class Player:
         """Return self.color attribute."""
         return self.color
 
+
+    @classmethod
+    def clear_move_history_algebraic(cls):
+        """Clear the algebraic history class attribute.
+
+        Useful for starting new games.
+        """
+        cls.move_history_algebraic = []
+
+
+    @classmethod
+    def get_move_history_algebraic(cls):
+        """Return a copy of the algebraic move history."""
+        return cls.move_history_algebraic.copy()
+

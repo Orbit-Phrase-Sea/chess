@@ -246,10 +246,10 @@ class ChessApp:
                 self.history.append(
                     (
                         winner_id,
-                        self.players['w'].move_history_algebraic,
+                        Player.get_move_history_algebraic(),
                     )
                 )
-                Player.move_history_algebraic = []
+                Player.clear_move_history_algebraic()
 
             # No need to draw anything
             if not self.display_change:
