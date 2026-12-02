@@ -39,6 +39,7 @@ class Piece:
         self.img_filename: str = img_filename
         self.selected: bool = False
         self._move_count: int = 0
+        self.img: Surface | None = None
 
 
     def move(
@@ -171,14 +172,19 @@ class Piece:
         return bool(self._move_count)
 
 
-    def set_img(self, img_object: Surface) -> None:
-        """Set the image of the piece."""
-        self.img = img_object
+    def set_img_filename(self, filename: str) -> None:
+        """Set the image filename of the piece."""
+        self.img_filename = filename
 
 
     def get_img_filename(self) -> str:
         """Return the filename of the piece image to use."""
         return self.img_filename
+
+
+    def set_img(self, img_object: Surface) -> None:
+        """Set the image of the piece."""
+        self.img = img_object
 
 
     def get_img(self) -> Surface:
