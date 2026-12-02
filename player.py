@@ -212,10 +212,12 @@ class Player:
                         k_rook = piece
         if self.selected_piece is self.king and position[0] - int(move_log[0]) == 2:
             k_rook.set_position((5, k_rook.get_position()[1]))
+            k_rook.set_move_count(1)
             move_log_algebraic = 'O-O'
             move_log_algebraic_verbose = 'O-O'
         if self.selected_piece is self.king and int(move_log[0]) - position[0] == 2:
             q_rook.set_position((3, q_rook.get_position()[1]))
+            q_rook.set_move_count(1)
             move_log_algebraic = 'O-O-O'
             move_log_algebraic_verbose = 'O-O-O'
 
