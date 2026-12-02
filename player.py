@@ -4,6 +4,8 @@ All players are defined here.
 """
 
 from __future__ import annotations
+from dataclasses import dataclass
+from dataclasses import replace
 
 from pieces import King
 from pieces import Queen
@@ -13,6 +15,21 @@ from pieces import Knight
 from pieces import Pawn
 from pieces import Piece
 from constants import Position
+
+
+@dataclass(slots=True, frozen=True)
+class MoveSnap:
+    """Immutable move snapshot."""
+
+    old: Position
+    new: Position
+    piece_type: type[Piece]
+    piece_move_count: int
+    captured: type[Piece] | None = None
+    captured_move_count: int | None = None
+    promoted_to: type[Piece] | None = None
+    castled: bool = False
+    captured_en_passant: Position | None = None
 
 
 class Player:
@@ -30,7 +47,7 @@ class Player:
 
     # Shared by both players so the full game record is kept in one place
     move_history_algebraic: list[str] = []
-    move_history_algebraic_verbose: list[str] = []
+    move_history: list[MoveSnap] = []
 
 
     def __init__(self, color: str, piece_setup: str='default') -> None:
@@ -46,7 +63,6 @@ class Player:
         self.en_passant_capturable: Pawn | None = None
         self.king: King | None = None
         self.active_piece_list: list[Piece] = []
-        self.move_history: list[str] = []
 
         rank = 0 if color == 'b' else 7
         if piece_setup == 'default' or piece_setup == 'king':
@@ -139,20 +155,18 @@ class Player:
         if self.selected_piece is None:
             return False
 
-        move_log = (
-                str(self.selected_piece.get_position()[0])
-                + str(self.selected_piece.get_position()[1])
+        move_log = MoveSnap(
+            old=self.selected_piece.get_position(),
+            new=position,
+            piece_type=type(self.selected_piece),
+            piece_move_count=self.selected_piece.get_move_count()
         )
         move_log_algebraic = self.piece_symbol[type(self.selected_piece)]
-        move_log_algebraic_verbose = move_log_algebraic
-        if not len(move_log_algebraic_verbose):
-            move_log_algebraic_verbose = 'P'
-        move_log_algebraic_verbose += (
+        if move_log_algebraic != 'K':
+            move_log_algebraic += (
                 chr(97+self.selected_piece.get_position()[0])
                 + str(8-self.selected_piece.get_position()[1])
-        )
-        if move_log_algebraic != 'K':
-            move_log_algebraic += move_log_algebraic_verbose[-2:]
+            )
 
         if move_log_algebraic[0] in 'QRBN':
             move_log_algebraic = self.algebraic_verbosity_cleanup(
@@ -181,28 +195,30 @@ class Player:
                     and piece.get_position() == (position[0], position[1]-direction)
                 )
             ):
-                move_log += 'x'
                 move_log_algebraic += 'x'
+                move_log = replace(
+                    move_log,
+                    captured_move_count = piece.get_move_count(),
+                    captured = type(piece),
+                )
                 if piece.get_position() == (position[0], position[1]-direction):
-                    move_log_algebraic_verbose += '*' # en-passant indicator
-                move_log_algebraic_verbose += 'x' + self.piece_symbol[type(piece)]
-                if type(piece) is Pawn:
-                    move_log_algebraic_verbose += 'P'
+                    move_log = replace(
+                        move_log,
+                        captured_en_passant = piece.get_position()
+                    )
                 opponent.get_piece_objects().pop(piece_idx)
                 break
 
-        move_log += str(position[0]) + str(position[1])
         move_log_algebraic += (
                 chr(97+position[0])
                 + str(8-position[1])
         )
-        move_log_algebraic_verbose += move_log_algebraic[-2:]
 
         # Castles
         k_rook, q_rook = None, None
         if (
             type(self.selected_piece) is King
-            and abs(position[0] - int(move_log[0])) == 2
+            and abs(position[0] - move_log.old[0]) == 2
         ):
             for piece in self.active_piece_list:
                 if type(piece) is Rook and not piece.has_moved():
@@ -210,18 +226,22 @@ class Player:
                         q_rook = piece
                     elif piece.get_position()[0] == 7:
                         k_rook = piece
-        if self.selected_piece is self.king and position[0] - int(move_log[0]) == 2:
+        if (
+            self.selected_piece is self.king
+            and position[0] - move_log.old[0] == 2
+        ):
             k_rook.set_position((5, k_rook.get_position()[1]))
             k_rook.set_move_count(1)
+            move_log = replace(move_log, castled = True)
             move_log_algebraic = 'O-O'
-            move_log_algebraic_verbose = 'O-O'
-        if self.selected_piece is self.king and int(move_log[0]) - position[0] == 2:
+        if (
+            self.selected_piece is self.king
+            and move_log.old[0] - position[0] == 2
+        ):
             q_rook.set_position((3, q_rook.get_position()[1]))
             q_rook.set_move_count(1)
+            move_log = replace(move_log, castled = True)
             move_log_algebraic = 'O-O-O'
-            move_log_algebraic_verbose = 'O-O-O'
-
-        self.move_history.append(move_log)
 
         if move_log_algebraic[0] not in 'KQRBNO' and 'x' not in move_log_algebraic:
             # Shorten pawn notation (no captures)
@@ -239,12 +259,12 @@ class Player:
         ):
             move_log_algebraic += '+'
         self.move_history_algebraic.append(move_log_algebraic)
-        self.move_history_algebraic_verbose.append(move_log_algebraic_verbose)
+        self.move_history.append(move_log)
 
         # Check whether opponent can capture the moved piece en-passant
         if (
-            type(self.selected_piece) is Pawn
-            and abs(int(move_log[1])-int(move_log[-1])) == 2
+            move_log.piece_type is Pawn
+            and abs(move_log.old[1] - move_log.new[1]) == 2
         ):
             self.en_passant_capturable = self.selected_piece
 
@@ -300,7 +320,10 @@ class Player:
             )
         )
         self.move_history_algebraic[-1] += '=' + piece_symbol[promotion_id-1]
-        self.move_history_algebraic_verbose[-1] += '=' + piece_symbol[promotion_id-1]
+        self.move_history[-1] = replace(
+            self.move_history[-1],
+            promoted_to=options[promotion_id-1]
+        )
         if opponent.get_king().check_for_checks(
             ally=opponent,
             opponent=self,
