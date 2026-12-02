@@ -68,19 +68,18 @@ class ChessApp:
     def handle_events(self) -> None:
         """Handle events."""
         for event in pygame.event.get():
-            if (
+            if ( # Quit
                 event.type == pygame.QUIT
                 or (event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE)
             ):
                 self.running = False
                 break
 
-            if (
+            if ( # Start new game
                 self.game_over
                 and event.type == pygame.KEYDOWN
                 and event.key == pygame.K_SPACE
             ):
-                # Start new game
                 self.running = False
                 self.__init__(first_init=False)
                 break
@@ -95,7 +94,8 @@ class ChessApp:
                     continue
                 self.display_change = True
                 new_piece = self.players[self.color_to_move].promote(
-                    promotion_options.index(event.key)+1
+                    promotion_options.index(event.key)+1,
+                    self.players[self.opponent_color],
                 )
                 new_piece.set_img(
                     pygame.image.load(
@@ -110,7 +110,6 @@ class ChessApp:
                 self.color_to_move = 'b' if self.move_count%2 else 'w'
                 self.opponent_color = 'w' if self.move_count%2 else 'b'
                 break
-
 
             if (
                 event.type == pygame.MOUSEBUTTONDOWN

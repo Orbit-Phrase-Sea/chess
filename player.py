@@ -238,7 +238,6 @@ class Player:
             color_to_move=opponent.get_color(),
         ):
             move_log_algebraic += '+'
-            move_log_algebraic_verbose += '+'
         self.move_history_algebraic.append(move_log_algebraic)
         self.move_history_algebraic_verbose.append(move_log_algebraic_verbose)
 
@@ -264,7 +263,7 @@ class Player:
         return False
 
 
-    def promote(self, promotion_id: int) -> Piece:
+    def promote(self, promotion_id: int, opponent: Player) -> Piece:
         """Perform pawn promotion.
 
         Find which pawn needs to promote.
@@ -300,6 +299,16 @@ class Player:
                 img_filename=self.color+piece_symbol[promotion_id-1]+'.svg',
             )
         )
+        self.move_history_algebraic[-1] += '=' + piece_symbol[promotion_id-1]
+        self.move_history_algebraic_verbose[-1] += '=' + piece_symbol[promotion_id-1]
+        if opponent.get_king().check_for_checks(
+            ally=opponent,
+            opponent=self,
+            position=opponent.get_king().get_position(),
+            color_to_move=opponent.get_color(),
+        ):
+            self.move_history_algebraic[-1] += '+'
+
         return self.active_piece_list[-1]
 
 

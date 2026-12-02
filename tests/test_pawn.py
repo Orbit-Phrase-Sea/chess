@@ -78,7 +78,7 @@ def test_pawn_promotion(players_setup, color_to_move, pawn_x, promote_id):
     pawn = Pawn(color_to_move, (pawn_x, rank))
     players[color_to_move].add_piece(pawn, players[opponent_color])
     promotion_detected = players[color_to_move].is_to_promote()
-    new_piece = players[color_to_move].promote(promote_id)
+    new_piece = players[color_to_move].promote(promote_id, players[opponent_color])
 
     expected_piece = [Queen, Rook, Knight, Bishop]
     expected_position = (pawn_x, rank)
