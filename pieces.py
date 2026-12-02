@@ -156,6 +156,8 @@ class Piece:
 
         Useful for move undo and castles.
         """
+        if value < 0:
+            raise ValueError("The move count cannot be negative")
         self._move_count = value
 
 
