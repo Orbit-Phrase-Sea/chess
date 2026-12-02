@@ -11,7 +11,6 @@ from constants import Position
 import player
 
 
-
 class Piece:
     """Base class for other pieces to inherit from."""
 
@@ -39,7 +38,7 @@ class Piece:
         self.position: Position = initial_position
         self.img_filename: str = img_filename
         self.selected: bool = False
-        self._has_moved: bool = False
+        self._move_count: int = 0
 
 
     def move(
@@ -56,7 +55,7 @@ class Piece:
             return 1
 
         self.set_position(position)
-        self._has_moved = True
+        self._move_count += 1
         return 0
 
 
@@ -152,9 +151,22 @@ class Piece:
         return self.selected
 
 
+    def set_move_count(self, value: int) -> None:
+        """Set the _move_count attribute.
+
+        Useful for move undo and castles.
+        """
+        self._move_count = value
+
+
+    def get_move_count(self) -> int:
+        """Return the number of moves the piece has performed."""
+        return self._move_count
+
+
     def has_moved(self) -> bool:
         """Return True if the piece has moved from its starting position."""
-        return self._has_moved
+        return bool(self._move_count)
 
 
     def set_img(self, img_object: Surface) -> None:
