@@ -30,6 +30,7 @@ class Player:
 
     # Shared by both players so the full game record is kept in one place
     move_history_algebraic: list[str] = []
+    move_history_algebraic_verbose: list[str] = []
 
 
     def __init__(self, color: str, piece_setup: str='default') -> None:
@@ -143,12 +144,15 @@ class Player:
                 + str(self.selected_piece.get_position()[1])
         )
         move_log_algebraic = self.piece_symbol[type(self.selected_piece)]
+        move_log_algebraic_verbose = move_log_algebraic
+        if not len(move_log_algebraic_verbose):
+            move_log_algebraic_verbose = 'P'
+        move_log_algebraic_verbose += (
+                chr(97+self.selected_piece.get_position()[0])
+                + str(8-self.selected_piece.get_position()[1])
+        )
         if move_log_algebraic != 'K':
-            move_log_algebraic += (
-                    chr(97+self.selected_piece.get_position()[0])
-                    + str(8-self.selected_piece.get_position()[1])
-            )
-
+            move_log_algebraic += move_log_algebraic_verbose[-2:]
 
         if move_log_algebraic[0] in 'QRBN':
             move_log_algebraic = self.algebraic_verbosity_cleanup(
@@ -179,6 +183,11 @@ class Player:
             ):
                 move_log += 'x'
                 move_log_algebraic += 'x'
+                if piece.get_position() == (position[0], position[1]-direction):
+                    move_log_algebraic_verbose += '*' # en-passant indicator
+                move_log_algebraic_verbose += 'x' + self.piece_symbol[type(piece)]
+                if type(piece) is Pawn:
+                    move_log_algebraic_verbose += 'P'
                 opponent.get_piece_objects().pop(piece_idx)
                 break
 
@@ -187,6 +196,7 @@ class Player:
                 chr(97+position[0])
                 + str(8-position[1])
         )
+        move_log_algebraic_verbose += move_log_algebraic[-2:]
 
         # Castles
         k_rook, q_rook = None, None
@@ -203,9 +213,11 @@ class Player:
         if self.selected_piece is self.king and position[0] - int(move_log[0]) == 2:
             k_rook.set_position((5, k_rook.get_position()[1]))
             move_log_algebraic = 'O-O'
+            move_log_algebraic_verbose = 'O-O'
         if self.selected_piece is self.king and int(move_log[0]) - position[0] == 2:
             q_rook.set_position((3, q_rook.get_position()[1]))
             move_log_algebraic = 'O-O-O'
+            move_log_algebraic_verbose = 'O-O-O'
 
         self.move_history.append(move_log)
 
@@ -224,7 +236,9 @@ class Player:
             color_to_move=opponent.get_color(),
         ):
             move_log_algebraic += '+'
+            move_log_algebraic_verbose += '+'
         self.move_history_algebraic.append(move_log_algebraic)
+        self.move_history_algebraic_verbose.append(move_log_algebraic_verbose)
 
         # Check whether opponent can capture the moved piece en-passant
         if (
