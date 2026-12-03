@@ -276,6 +276,93 @@ class Player:
         return True
 
 
+    def undo_last_move(self, opponent: Player) -> bool:
+        """Undo the last played move."""
+        if opponent.get_color() == self.color:
+            raise ValueError("opponent must be of different color")
+
+        if not self.move_history:
+            return False
+
+        for piece in self.active_piece_list:
+            if piece.get_position() == self.move_history[-1].new:
+                break
+        else: # No break
+            raise RuntimeWarning(
+                "No piece found at the position indicated be the latest move snapshot"
+            )
+
+        opponent.remove_selection()
+        self.remove_selection()
+
+        # Reset moved piece position and move count
+        piece.set_move_count(self.move_history[-1].piece_move_count)
+        piece.set_position(self.move_history[-1].old)
+
+        # Reset en-passant
+        if self.move_history[-1].captured_en_passant is not None:
+            captured_pawn = Pawn(
+                opponent.get_color(),
+                self.move_history[-1].captured_en_passant,
+                img_filename=opponent.get_color()+'P.svg',
+            )
+            captured_pawn.set_move_count(1)
+            opponent.add_piece(captured_pawn, self)
+
+        # Reset castles
+        elif self.move_history[-1].castled:
+            if self.move_history[-1].new[1] == 2: # queen-side castles
+                rook_new_x = 3
+                rook_old_x = 0
+            else: # king-side castles
+                rook_new_x = 5
+                rook_old_x = 7
+            for rook in self.active_piece_list:
+                if rook.get_position() == (rook_new_x, piece.get_position()[1]):
+                    break
+            else: # No break
+                raise RuntimeWarning(
+                    f'Expected rook at: {(rook_new_x, piece.get_position()[1])}'
+                )
+            rook.set_position((rook_old_x, piece.get_position()[1]))
+            rook.set_move_count(0)
+
+        # Reset promotion
+        elif self.move_history[-1].promoted_to is not None:
+            pawn = Pawn(
+                self.color,
+                piece.get_position(),
+                img_filename=self.color+'P.svg',
+            )
+            pawn.set_move_count(piece.get_move_count())
+            for idx, promoted_piece in enumerate(self.active_piece_list):
+                if promoted_piece is piece:
+                    self.active_piece_list.pop(idx)
+                    break
+            self.add_piece(pawn, opponent)
+
+        # Reset simple captures
+        if (
+            self.move_history[-1].captured is not None
+            and self.move_history[-1].captured_en_passant is None
+        ):
+            captured_piece = self.move_history[-1].captured(
+                opponent.get_color(),
+                self.move_history[-1].new,
+            )
+            _captured_piece_symbol = self.piece_symbol[self.move_history[-1].captured]
+            captured_piece.set_img_filename(
+                opponent.get_color()
+                + (_captured_piece_symbol if _captured_piece_symbol != '' else 'P')
+                + '.svg'
+            )
+            captured_piece.set_move_count(self.move_history[-1].captured_move_count)
+            opponent.add_piece(captured_piece, self)
+
+        self.move_history.pop(-1)
+        return True
+
+
     def is_to_promote(self) -> bool:
         """Return True if there is a pawn that needs to promote, else False."""
         for piece in self.active_piece_list:
@@ -326,7 +413,7 @@ class Player:
         self.move_history_algebraic[-1] += '=' + piece_symbol[promotion_id-1]
         self.move_history[-1] = replace(
             self.move_history[-1],
-            promoted_to=options[promotion_id-1]
+            promoted_to=options[promotion_id-1],
         )
         if opponent.get_king().check_for_checks(
             ally=opponent,
@@ -488,7 +575,7 @@ class Player:
 
 
     @classmethod
-    def clear_move_history_algebraic(cls):
+    def clear_move_history_algebraic(cls) -> None:
         """Clear the algebraic history class attribute.
 
         Useful for starting new games.
@@ -497,7 +584,22 @@ class Player:
 
 
     @classmethod
-    def get_move_history_algebraic(cls):
+    def get_move_history_algebraic(cls) -> list[str]:
         """Return a copy of the algebraic move history."""
         return cls.move_history_algebraic.copy()
+
+
+    @classmethod
+    def clear_move_history(cls) -> None:
+        """Clear the move_history class attribute.
+
+        Useful for starting new games.
+        """
+        cls.move_history_algebraic = []
+
+
+    @classmethod
+    def get_move_history(cls) -> list[MoveSnap]:
+        """Return a copy of move_history."""
+        return cls.move_history.copy()
 

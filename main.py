@@ -84,6 +84,37 @@ class ChessApp:
                 self.__init__(first_init=False)
                 break
 
+            if ( # Undo last move
+                Player.get_move_history()
+                and event.type == pygame.KEYDOWN
+                and event.key == pygame.K_BACKSPACE
+            ):
+                self.color_to_move = self.opponent_color
+                self.opponent_color = 'w' if self.opponent_color == 'b' else 'b'
+                if not self.players[self.color_to_move].undo_last_move(
+                    self.players[self.opponent_color]
+                ):
+                    self.color_to_move = self.opponent_color
+                    self.opponent_color = 'w' if self.opponent_color == 'b' else 'b'
+                    continue
+
+                # Set piece images
+                for player in self.players.values():
+                    for filename, piece in zip(
+                        player.get_piece_img_filenames(),
+                        player.get_piece_objects(),
+                    ):
+                        if piece.get_img() is not None:
+                            continue
+                        piece.set_img(
+                            pygame.image.load(
+                                os.path.join(Display.PIECE_THEME_ROOT_PATH, filename)
+                            )
+                        )
+                self.display_change = True
+                self.move_count -= 1
+                break
+
             if self.promotion_in_progress:
                 if event.type != pygame.KEYDOWN:
                     continue
