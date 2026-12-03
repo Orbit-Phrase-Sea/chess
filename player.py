@@ -190,8 +190,12 @@ class Player:
             if ( # Captured a piece
                 piece.get_position() == self.selected_piece.get_position()
                 or ( # Captured en-passant
-                    type(self.selected_piece) is Pawn
+                    piece.get_move_count() == 1
+                    and type(self.selected_piece) is Pawn
                     and type(piece) is Pawn
+                    and self.move_history
+                    and self.move_history[-1].new == piece.get_position()
+                    and piece.get_position()[1] == (3 if self.color == 'w' else 4)
                     and piece.get_position() == (position[0], position[1]-direction)
                 )
             ):
