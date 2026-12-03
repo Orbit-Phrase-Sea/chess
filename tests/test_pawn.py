@@ -241,3 +241,34 @@ def test_en_passant_creates_discovery(players_setup, ally_color, enemy_pawn_x):
     assert enemy_pawn in players[opponent_color].get_piece_objects()
     assert not moved
 
+
+@pytest.mark.parametrize('pawn_x', range(0, 7))
+@pytest.mark.parametrize('color_to_move', ['w', 'b'])
+def test_captures_en_passant_negative(players_setup, color_to_move, pawn_x):
+    players, opponent_color = players_setup('king', color_to_move)
+
+    players['w'].get_king().set_position((5, 4))
+    players['b'].get_king().set_position((3, 4))
+
+    direction = -1 if color_to_move == 'w' else 1
+    rank = 1 if color_to_move == 'w' else 6
+
+    pawn = Pawn(color_to_move, (pawn_x, rank))
+    opponent_pawn = Pawn(opponent_color, (pawn_x+1, rank))
+    opponent_rook = Rook(opponent_color, (pawn_x+1, rank+direction))
+
+    players[color_to_move].add_piece(pawn, players[opponent_color])
+    players[opponent_color].add_piece(opponent_pawn, players[color_to_move])
+    players[opponent_color].add_piece(opponent_rook, players[color_to_move])
+
+    players[color_to_move].check_for_piece_selection((pawn_x, rank))
+    players[color_to_move].move_selected_piece(
+        players[opponent_color],
+        (pawn_x+1, rank+direction),
+    )
+    players[color_to_move].promote(1, players[opponent_color])
+
+    assert opponent_pawn in players[opponent_color].get_piece_objects()
+    assert opponent_rook not in players[opponent_color].get_piece_objects()
+    assert pawn.get_position() == (pawn_x+1, rank+direction)
+
