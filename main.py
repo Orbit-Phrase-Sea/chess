@@ -152,9 +152,6 @@ class ChessApp:
                     int(mouse_x//(Display.WIDTH/8)),
                     int(mouse_y//(Display.HEIGHT/8)),
                 )
-                self.players[self.color_to_move].set_en_passant_capturable(
-                    self.players[self.opponent_color].get_en_passant_capturable()
-                )
 
                 if (
                     not self.players[self.color_to_move].check_for_piece_selection(

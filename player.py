@@ -60,7 +60,6 @@ class Player:
 
         self.color: str = color
         self.selected_piece: Piece | None = None
-        self.en_passant_capturable: Pawn | None = None
         self.king: King | None = None
         self.active_piece_list: list[Piece] = []
 
@@ -183,8 +182,6 @@ class Player:
             self.selected_piece = None
             return False
 
-        self.en_passant_capturable = None
-
         direction = 1 if self.color == 'b' else -1
         for piece_idx, piece in  enumerate(opponent.get_piece_objects()):
             if ( # Captured a piece
@@ -264,14 +261,6 @@ class Player:
             move_log_algebraic += '+'
         self.move_history_algebraic.append(move_log_algebraic)
         self.move_history.append(move_log)
-
-        # Check whether opponent can capture the moved piece en-passant
-        if (
-            move_log.piece_type is Pawn
-            and abs(move_log.old[1] - move_log.new[1]) == 2
-        ):
-            self.en_passant_capturable = self.selected_piece
-
         self.selected_piece = None
         return True
 
@@ -551,22 +540,6 @@ class Player:
     def get_piece_objects(self) -> list[Piece]:
         """Return a list of the player's active pieces."""
         return self.active_piece_list
-
-
-    def set_en_passant_capturable(self, pawn: Pawn | None) -> None:
-        """Set en_passant_capturable to pawn.
-
-        pawn can be of type Pawn or None.
-        """
-        self.en_passant_capturable = pawn
-
-
-    def get_en_passant_capturable(self) -> Pawn | None:
-        """Return en_passant_capturable.
-
-        Can return Pawn or None.
-        """
-        return self.en_passant_capturable
 
 
     def get_color(self) -> str:

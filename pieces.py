@@ -471,7 +471,21 @@ class Pawn(Piece):
 
         direction = 1 if self.color == 'b' else -1
 
-        en_passant_capturable = opponent.get_en_passant_capturable()
+        en_passant_capturable = None
+        if (
+            opponent.get_move_history()
+            and opponent.get_move_history()[-1].piece_move_count == 0
+            and abs(
+                opponent.get_move_history()[-1].new[1]
+                - opponent.get_move_history()[-1].old[1]
+            ) == 2
+            and opponent.get_move_history()[-1].piece_type is Pawn
+        ):
+            for piece in opponent.get_piece_objects():
+                if piece.get_position() == opponent.get_move_history()[-1].new:
+                    en_passant_capturable = piece
+                    break
+
         if (
             color_to_move == self.get_color() # do not perform en-passant check it's not our turn.
             and en_passant_capturable is not None
