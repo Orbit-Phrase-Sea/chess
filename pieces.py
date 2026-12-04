@@ -481,37 +481,37 @@ class Pawn(Piece):
             ) == 2
             and opponent.get_move_history()[-1].piece_type is Pawn
         ):
-            for piece in opponent.get_piece_objects():
-                if piece.get_position() == opponent.get_move_history()[-1].new:
-                    en_passant_capturable = piece
-                    break
+            en_passant_capturable = opponent.get_move_history()[-1].new
 
         if (
             color_to_move == self.get_color() # do not perform en-passant check it's not our turn.
             and en_passant_capturable is not None
-            and en_passant_capturable.get_position()[1] == self.position[1]
-            and abs(en_passant_capturable.get_position()[0]-self.position[0]) == 1
+            and en_passant_capturable[1] == self.position[1]
+            and abs(en_passant_capturable[0]-self.position[0]) == 1
         ):
             for idx, piece in enumerate(opponent.get_piece_objects()): # Simulate capture en-passant.
-                if piece is en_passant_capturable:
-                    opponent.get_piece_objects().pop(idx)
+                if piece.get_position() == en_passant_capturable:
+                    captured_tmp = opponent.get_piece_objects().pop(idx)
                     break
+            else: # No break
+                assert False # This should not be reached.
+
             if not self.check_for_checks( # Check if capturing puts ally in check.
                 ally=ally,
                 opponent=opponent,
                 position=(
-                    en_passant_capturable.get_position()[0],
+                    en_passant_capturable[0],
                     self.position[1]+direction,
                 ),
                 color_to_move=color_to_move,
             ):
                 legal_moves.append( # En-passant is possible, add the move.
                     (
-                        en_passant_capturable.get_position()[0],
+                        en_passant_capturable[0],
                         self.position[1]+direction,
                     )
                 )
-            opponent.active_piece_list.append(en_passant_capturable) # Reset simulated capture.
+            opponent.active_piece_list.append(captured_tmp) # Reset simulated capture.
 
         # Check forward moves
         possible_moves = [
