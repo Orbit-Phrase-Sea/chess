@@ -34,18 +34,8 @@ class ChessApp:
                 'b' : Player('b'),
                 }
 
-
         # Set piece images
-        for player in self.players.values():
-            for filename, piece in zip(
-                player.get_piece_img_filenames(),
-                player.get_piece_objects(),
-            ):
-                piece.set_img(
-                    pygame.image.load(
-                        os.path.join(Display.PIECE_THEME_ROOT_PATH, filename)
-                    )
-                )
+        self.set_piece_images()
 
         # Check for player without a king
         for player in self.players.values():
@@ -64,6 +54,24 @@ class ChessApp:
         self.move_count: int = 0
         self.running: bool = True
 
+
+    def set_piece_images(self, only_empty: bool=False) -> None:
+        """Set piece images for players.
+
+        If only_empty=True do not set images for pieces that already have one set.
+        """
+        for player in self.players.values():
+            for piece in player.get_piece_objects():
+                if only_empty and piece.get_img() is not None:
+                    continue
+                piece.set_img(
+                    pygame.image.load(
+                        os.path.join(
+                            Display.PIECE_THEME_ROOT_PATH,
+                            piece.get_img_filename(),
+                        )
+                    )
+                )
 
     def handle_events(self) -> None:
         """Handle events."""
@@ -99,18 +107,8 @@ class ChessApp:
                     continue
 
                 # Set piece images
-                for player in self.players.values():
-                    for filename, piece in zip(
-                        player.get_piece_img_filenames(),
-                        player.get_piece_objects(),
-                    ):
-                        if piece.get_img() is not None:
-                            continue
-                        piece.set_img(
-                            pygame.image.load(
-                                os.path.join(Display.PIECE_THEME_ROOT_PATH, filename)
-                            )
-                        )
+                self.set_piece_images(only_empty=True)
+
                 self.display_change = True
                 self.move_count -= 1
                 break
@@ -225,7 +223,6 @@ class ChessApp:
         pygame.display.flip()
 
 
-
     def run(self) -> None:
         """Game loop."""
         while self.running:
@@ -261,7 +258,7 @@ class ChessApp:
                     break
 
             # No break
-            # Game over, print result
+            # Game over, display result
             else:
                 self.game_over = True
                 if in_check:
