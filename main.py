@@ -6,7 +6,7 @@ os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = 'hide'
 import pygame
 
 from constants import Display
-from player import Player
+from player import Player, RandomPlayer
 from render_text import render_text
 from pieces import King
 
@@ -31,7 +31,7 @@ class ChessApp:
 
         self.players: dict[str, Player] = {
                 'w' : Player('w'),
-                'b' : Player('b'),
+                'b' : RandomPlayer('b'),
                 }
 
         # Set piece images
@@ -233,6 +233,18 @@ class ChessApp:
 
             if self.game_over:
                 continue
+
+            # Random player move
+            if type(self.players[self.color_to_move]) is RandomPlayer:
+                if self.players[self.color_to_move].play_random_move(
+                    self.players[self.opponent_color]
+                ):
+                    self.move_count += 1
+                    self.color_to_move = 'b' if self.move_count%2 else 'w'
+                    self.opponent_color = 'w' if self.move_count%2 else 'b'
+                    self.display_change = True
+                if Player.get_move_history()[-1].promoted_to is not None:
+                    self.set_piece_images(only_empty=True)
 
             # Check for check
             king = self.players[self.color_to_move].get_king()

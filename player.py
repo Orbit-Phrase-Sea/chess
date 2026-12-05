@@ -6,6 +6,7 @@ All players are defined here.
 from __future__ import annotations
 from dataclasses import dataclass
 from dataclasses import replace
+import random
 
 from pieces import King
 from pieces import Queen
@@ -575,4 +576,44 @@ class Player:
     def get_move_history(cls) -> list[MoveSnap]:
         """Return a copy of move_history."""
         return cls.move_history.copy()
+
+
+class RandomPlayer(Player):
+    """Player that plays random moves."""
+
+    def check_for_piece_selection(self, position: Position) -> bool:
+        """Reject manual piece selection."""
+        return False
+
+
+    def move_selected_piece(self, opponent: Player, position: Position) -> bool:
+        """Reject manual piece movement."""
+        return False
+
+
+    def play_random_move(self, opponent: Player) -> bool:
+        """Play a random legal move."""
+        movable_pieces = []
+        for piece in self.active_piece_list:
+            if piece.find_legal_moves(self, opponent, self.color):
+                movable_pieces.append(piece)
+
+        if not movable_pieces:
+            return False
+
+        self.selected_piece = random.choice(movable_pieces)
+        assert isinstance(self.selected_piece, Piece)
+
+        random_move = random.choice(
+            self.selected_piece.find_legal_moves(self, opponent, self.color)
+        )
+        self.selected_piece.set_selected(True)
+
+        if not super().move_selected_piece(opponent, random_move):
+            raise RuntimeError('random move generation failed')
+
+        if self.is_to_promote():
+            self.promote(random.randint(1, 4), opponent)
+
+        return True
 
