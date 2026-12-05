@@ -568,7 +568,7 @@ class Player:
 
         Useful for starting new games.
         """
-        cls.move_history_algebraic = []
+        cls.move_history = []
 
 
     @classmethod
