@@ -51,22 +51,33 @@ A fully-featured, rule-compliant chess game implementation in Python with a grap
 
 ```
 chess/
-├── main.py                 # Game loop and Pygame interface
-├── pieces.py               # Chess piece classes and movement logic
-├── player.py               # Player state management and piece collection
-├── render_text.py          # Text rendering function for game result
-├── constants.py            # Display configuration constants
-├── pytest.ini              # Pytest configuration
-├── requirements.txt        # Basic requirements
-├── requirements-dev.txt    # Development requirements
-├── .gitignore              # Git ignore rules
-├── LICENSE                 # MIT license
+├── .github/
+│   └── workflows/              # GitHub Actions workflows
+│           └── ci.yml          # CI pipeline (runs tests on push/pull request)
 ├── assets/
-│   ├── boards/            # Board textures
-│   ├── check_indicators/  # Check state indicators
-│   └── piece_sets/
-│       └── cburnett/      # Chess piece images in SVG format
-└── tests/                 # Test suite (pytest)
+│   ├── boards/                 # Board textures
+│   │   └── <name>/             # Board texture and license (e.g. maple)
+│   ├── check_indicators/       # Check indicator textures
+│   │   └── <name>/             # Check indicator texture and license (e.g red_blur)
+│   ├── fonts/
+│   │   └── nunito/             # Nunito Bold and ExtraBold fonts and OFL licence
+│   └── piece_sets/             # Piece set themes
+│       └── <name>/             # 12 SVG piece images and LICENSE (e.g. cburnett)
+├── tests/                      # Test suite (pytest)
+│   ├── conftest.py             # Shared pytest fixtures
+│   └── test_<feature>.py       # One module per piece, rule, or feature
+├── .gitignore
+├── constants.py                # Display and theme settings
+├── LICENSE
+├── main.py                     # Game loop and UI
+├── pieces.py                   # Piece classes and logic
+├── player.py                   # Player state and logic
+├── pyproject.toml              # Project metadata and tool configuration
+├── pytest.ini                  # Pytest configuration
+├── README.md
+├── render_text.py              # Text rendering function for game result
+├── requirements.txt            # Runtime requirements
+└── requirements-dev.txt        # Development requirements
 ```
 
 ## Requirements
