@@ -1,6 +1,7 @@
 """Entry point of the chess project."""
 
 import os
+import argparse
 
 os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = 'hide'
 import pygame
@@ -15,10 +16,27 @@ class ChessApp:
     """Chess app abstraction."""
 
     history: list[tuple[int, list[str]]] = []
+    player_codes: dict[str, Player] = {
+        'h': Player,
+        'r': RandomPlayer,
+    }
 
 
-    def __init__(self, first_init: bool=True) -> None:
-        """Chess app initial setup."""
+    def __init__(self, player_types: str='hh', first_init: bool=True) -> None:
+        """Chess app initial setup.
+
+        player_codes is used to set the type of each player
+        The first element sets white and the second black.
+        """
+        if (
+            not len(player_types) == 2
+            or player_types[0] not in self.player_codes.keys()
+            or player_types[1] not in self.player_codes.keys()
+        ):
+            raise ValueError(
+                """players must be str of length 2."""
+                + """\nEach element can be: "h" (human), "r" (random move bot)"""
+            )
         if first_init:
             pygame.init()
             pygame.display.set_caption('Chess')
@@ -28,10 +46,11 @@ class ChessApp:
 
             self.board = pygame.image.load(Display.BOARD_IMAGE_PATH)
             self.check_indicator = pygame.image.load(Display.CHECK_INDICATOR_IMAGE_PATH)
+            self.player_types: str = player_types
 
         self.players: dict[str, Player] = {
-                'w' : Player('w'),
-                'b' : RandomPlayer('b'),
+                'w' : self.player_codes[self.player_types[0]]('w'),
+                'b' : self.player_codes[self.player_types[1]]('b'),
                 }
 
         # Set piece images
@@ -297,6 +316,12 @@ class ChessApp:
         pygame.quit()
 
 
+def main():
+    """App entry point."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--players', default='hh')
+    ChessApp(player_types=parser.parse_args().players).run()
+
 if __name__ == '__main__':
-    ChessApp().run()
+    main()
 
