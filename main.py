@@ -22,20 +22,24 @@ class ChessApp:
     }
 
 
-    def __init__(self, player_types: str='hh', first_init: bool=True) -> None:
+    def __init__(
+            self,
+            white_type: str='h',
+        black_type: str='h',
+            first_init: bool=True,
+    ) -> None:
         """Chess app initial setup.
 
         player_codes is used to set the type of each player
         The first element sets white and the second black.
         """
-        if (
-            not len(player_types) == 2
-            or player_types[0] not in self.player_codes.keys()
-            or player_types[1] not in self.player_codes.keys()
-        ):
+        if white_type not in self.player_codes.keys():
             raise ValueError(
-                """players must be str of length 2."""
-                + """\nEach element can be: "h" (human), "r" (random move bot)"""
+                f'white_type must be one of: {self.player_codes.keys()}'
+            )
+        if black_type not in self.player_codes.keys():
+            raise ValueError(
+                f'black_type must be one of: {self.player_codes.keys()}'
             )
         if first_init:
             pygame.init()
@@ -46,12 +50,13 @@ class ChessApp:
 
             self.board = pygame.image.load(Display.BOARD_IMAGE_PATH)
             self.check_indicator = pygame.image.load(Display.CHECK_INDICATOR_IMAGE_PATH)
-            self.player_types: str = player_types
+            self.white_type = white_type
+            self.black_type = black_type
             self.score: list[int] = [0, 0]
 
         self.players: dict[str, Player] = {
-                'w' : self.player_codes[self.player_types[0]]('w'),
-                'b' : self.player_codes[self.player_types[1]]('b'),
+                'w' : self.player_codes[self.white_type]('w'),
+                'b' : self.player_codes[self.black_type]('b'),
                 }
 
         # Set piece images
@@ -331,8 +336,10 @@ class ChessApp:
 def main():
     """App entry point."""
     parser = argparse.ArgumentParser()
-    parser.add_argument('--players', default='hh')
-    ChessApp(player_types=parser.parse_args().players).run()
+    parser.add_argument('--whitetype', default='h', help='The type of player for white')
+    parser.add_argument('--blacktype', default='h', help='The type of player for black')
+    args = parser.parse_args()
+    ChessApp(white_type=args.whitetype, black_type=args.blacktype).run()
 
 if __name__ == '__main__':
     main()
