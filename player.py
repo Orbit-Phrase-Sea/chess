@@ -617,3 +617,64 @@ class RandomPlayer(Player):
 
         return True
 
+
+class GreedyRandomPlayer(Player):
+    """Player that plays random moves prioritizing captures."""
+
+    def check_for_piece_selection(self, position: Position) -> bool:
+        """Reject manual piece selection."""
+        return False
+
+
+    def move_selected_piece(self, opponent: Player, position: Position) -> bool:
+        """Reject manual piece movement."""
+        return False
+
+
+    def play_random_move(self, opponent: Player) -> bool:
+        """Play a random capture if there is one, else a random legal move."""
+        enemy_piece_pos: list[Position] = [
+            piece.get_position() for piece in opponent.get_piece_objects()
+        ]
+        movable_pieces = []
+        avail_captures: dict[Piece, list[Position]] = {}
+        for piece in self.active_piece_list:
+            piece_moves = piece.find_legal_moves(self, opponent, self.color)
+            if not piece_moves:
+                continue
+            for move in piece_moves:
+                if move not in enemy_piece_pos:
+                    continue
+                if piece not in avail_captures.keys():
+                    avail_captures[piece] = []
+                avail_captures[piece].append(move)
+            if avail_captures:
+                continue
+            movable_pieces.append(piece)
+
+        if not movable_pieces and not avail_captures:
+            return False
+
+        if avail_captures:
+            movable_pieces = list(avail_captures.keys())
+
+
+        self.selected_piece = random.choice(movable_pieces)
+        assert isinstance(self.selected_piece, Piece)
+        self.selected_piece.set_selected(True)
+
+        if not avail_captures:
+            random_move = random.choice(
+                self.selected_piece.find_legal_moves(self, opponent, self.color)
+            )
+        else:
+            random_move = random.choice(avail_captures[self.selected_piece])
+
+        if not super().move_selected_piece(opponent, random_move):
+            raise RuntimeError('random move generation failed')
+
+        if self.is_to_promote():
+            self.promote(random.randint(1, 4), opponent)
+
+        return True
+

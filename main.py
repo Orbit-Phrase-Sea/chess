@@ -7,7 +7,7 @@ os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = 'hide'
 import pygame
 
 from constants import Display
-from player import Player, RandomPlayer
+from player import Player, RandomPlayer, GreedyRandomPlayer
 from render_text import render_text
 from pieces import King
 
@@ -19,6 +19,7 @@ class ChessApp:
     player_codes: dict[str, Player] = {
         'h': Player,
         'r': RandomPlayer,
+        'g': GreedyRandomPlayer,
     }
 
 
@@ -262,7 +263,7 @@ class ChessApp:
                 continue
 
             # Random player move
-            if type(self.players[self.color_to_move]) is RandomPlayer:
+            if type(self.players[self.color_to_move]) in [RandomPlayer, GreedyRandomPlayer]:
                 if self.players[self.color_to_move].play_random_move(
                     self.players[self.opponent_color]
                 ):
