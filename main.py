@@ -47,6 +47,7 @@ class ChessApp:
             self.board = pygame.image.load(Display.BOARD_IMAGE_PATH)
             self.check_indicator = pygame.image.load(Display.CHECK_INDICATOR_IMAGE_PATH)
             self.player_types: str = player_types
+            self.score: list[int] = [0, 0]
 
         self.players: dict[str, Player] = {
                 'w' : self.player_codes[self.player_types[0]]('w'),
@@ -193,8 +194,10 @@ class ChessApp:
     def draw(self, in_check: bool, king: King) -> None:
         """Draw the current game state."""
         pygame.display.set_caption(
-            f'Chess | {"white" if self.color_to_move=="w" else "black"} to play '
-            + f'| move: {self.move_count//2+1} | {self.outcome_text}'
+            f'Chess | {"white" if self.color_to_move=="w" else "black"} to play'
+            + f' | move: {self.move_count//2+1}'
+            + f' | {self.score[0]}-{self.score[1]} | round: {len(self.history)+1}'
+            + (f' | {self.outcome_text}' if self.outcome_text else '')
         )
 
         self.screen.blit(self.board, (0, 0))
@@ -304,6 +307,15 @@ class ChessApp:
                         Player.get_move_history_algebraic(),
                     )
                 )
+                if winner_id == 1:
+                    self.score[0] += 1
+                elif winner_id == -1:
+                    self.score[1] += 1
+                else:
+                    self.score[0] += 0.5
+                    self.score[1] += 0.5
+
+
                 Player.clear_move_history_algebraic()
 
             # No need to draw anything
