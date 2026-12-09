@@ -289,8 +289,8 @@ class King(Piece):
                 return False
             if (
                 piece.get_color() == self.color
-                and type(piece) is Rook
                 and piece.get_position() == (rook_x, rank)
+                and type(piece) is Rook
             ):
                 if not piece.has_moved():
                     rook_check_passed = True
@@ -299,7 +299,10 @@ class King(Piece):
             return False
 
         for piece in opponent.get_piece_objects():
-            attacked_squares = piece.find_legal_moves(ally, opponent, self.color)
+            if type(piece) is Pawn:
+                attacked_squares = piece.find_protected_squares(ally, opponent)
+            else:
+                attacked_squares = piece.find_legal_moves(ally, opponent, self.color)
             for position in king_path + [(4, rank)]:
                 if position in attacked_squares:
                     return False
@@ -543,6 +546,34 @@ class Pawn(Piece):
                                        opponent=opponent,
                                        color_to_move=color_to_move,
                                        moves=legal_moves)
+
+
+    def find_protected_squares(
+        self,
+        player_1: player.Player,
+        player_2: player.Player,
+    ) -> list[Position]:
+        """Return a list containing the positions the pawn currently protects.
+
+        Used in castle checks.
+        """
+        direction = 1 if self.color == 'b' else -1
+        positions = [
+            (self.position[0]+1, self.position[1]+direction),
+            (self.position[0]-1, self.position[1]+direction),
+        ]
+        positions_final = []
+        for pos in positions:
+            if (
+                pos[0] < 0
+                or pos[0] > 7
+                or pos[1] < 0
+                or pos[1] > 7
+            ):
+                continue
+            positions_final.append(pos)
+
+        return positions_final
 
 
 class Queen(Rook, Bishop):
