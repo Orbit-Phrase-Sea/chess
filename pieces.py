@@ -25,10 +25,8 @@ class Piece:
             raise ValueError('color must be "w" or "b"')
 
         if (
-            initial_position[0] > 7
-            or initial_position[0] < 0
-            or initial_position[1] > 7
-            or initial_position[1] < 0
+            not 0 <= initial_position[0] < 8
+            or not 0 <= initial_position[1] < 8
         ):
             raise ValueError(
                 'The elements of initial_position must be in [0, 7] exclusively'
@@ -71,6 +69,37 @@ class Piece:
             raise ValueError('color_to_move must be "w" or "b"')
 
         return []
+
+
+    def find_protected_squares(
+        self,
+        player_1: player.Player,
+        player_2: player.Player,
+    ) -> list[Position]:
+        """Return a list containing the positions the piece currently protects."""
+        if player_1.get_color() == player_2.get_color():
+            raise ValueError('players must be of different color')
+
+        return []
+
+
+    def filter_friendly_fire(
+        self,
+        moves: list[Position],
+        ally: player.Player,
+    ) -> list[Position]:
+        """Filter out moves that capture friendly pieces."""
+        if ally.get_color() != self.color:
+            raise ValueError('ally must be of the same color')
+
+        ally_piece_pos = [piece.get_position() for piece in ally.get_piece_objects()]
+        filtered = []
+        for move in moves:
+            if move in ally_piece_pos:
+                continue
+            filtered.append(move)
+
+        return filtered
 
 
     def check_for_checks(
@@ -187,7 +216,7 @@ class Piece:
         self.img = img_object
 
 
-    def get_img(self) -> Surface:
+    def get_img(self) -> Surface | None:
         """Return the saved piece image object."""
         return self.img
 
@@ -215,15 +244,13 @@ class Piece:
 class King(Piece):
     """King class that inherits from Piece."""
 
-    def find_legal_moves(
+    def find_protected_squares(
         self,
         player_1: player.Player,
         player_2: player.Player,
-        color_to_move: str,
     ) -> list[Position]:
-        """Return a list containing the positions that are legal to move to."""
-        legal_moves = super().find_legal_moves(player_1, player_2, color_to_move)
-        ally, opponent = self.ally_opponent(player_1, player_2)
+        """Return a list containing the positions the piece currently protects."""
+        protected_sq = super().find_protected_squares(player_1, player_2)
 
         for i in range(-1, 2):
             for j in range(-1, 2):
@@ -235,13 +262,24 @@ class King(Piece):
                 if move[0] < 0 or move[1] < 0 or move[0] > 7 or move[1] > 7:
                     continue
 
-                legal_moves.append(move)
+                protected_sq.append(move)
 
-        ally_piece_pos = [piece.get_position() for piece in ally.get_piece_objects()]
+        return protected_sq
 
-        for pos in ally_piece_pos:
-            if pos in legal_moves:
-                legal_moves.pop(legal_moves.index(pos))
+
+    def find_legal_moves(
+        self,
+        player_1: player.Player,
+        player_2: player.Player,
+        color_to_move: str,
+    ) -> list[Position]:
+        """Return a list containing the positions that are legal to move to."""
+        super().find_legal_moves(player_1, player_2, color_to_move)
+        legal_moves = self.find_protected_squares(player_1, player_2)
+        ally, opponent = self.ally_opponent(player_1, player_2)
+
+
+        legal_moves = self.filter_friendly_fire(legal_moves, ally)
 
         if color_to_move == self.color:
             if self.castles_legality_check(ally=ally, opponent=opponent, side='k'):
@@ -300,11 +338,11 @@ class King(Piece):
 
         for piece in opponent.get_piece_objects():
             if type(piece) is Pawn:
-                attacked_squares = piece.find_protected_squares(ally, opponent)
+                protected_squares = piece.find_protected_squares(ally, opponent)
             else:
-                attacked_squares = piece.find_legal_moves(ally, opponent, self.color)
+                protected_squares = piece.find_legal_moves(ally, opponent, self.color)
             for position in king_path + [(4, rank)]:
-                if position in attacked_squares:
+                if position in protected_squares:
                     return False
 
         return True
@@ -313,19 +351,17 @@ class King(Piece):
 class Bishop(Piece):
     """Bishop class that inherits from Piece."""
 
-    def find_legal_moves(
+    def find_protected_squares(
         self,
         player_1: player.Player,
         player_2: player.Player,
-        color_to_move: str,
     ) -> list[Position]:
-        """Return a list containing the positions that are legal to move to."""
-        legal_moves = super().find_legal_moves(player_1, player_2, color_to_move)
-        ally, opponent = self.ally_opponent(player_1, player_2)
+        """Return a list containing the positions the piece currently protects."""
+        protected_sq = super().find_protected_squares(player_1, player_2)
 
-        ally_piece_pos = [piece.get_position() for piece in ally.get_piece_objects()]
-        opponent_piece_pos = [
-            piece.get_position() for piece in opponent.get_piece_objects()
+        all_piece_pos = [piece.get_position() for piece in player_1.get_piece_objects()]
+        all_piece_pos += [
+            piece.get_position() for piece in player_2.get_piece_objects()
         ]
 
         ranges_of_interest = [
@@ -338,17 +374,32 @@ class Bishop(Piece):
         for range_i, range_j in ranges_of_interest:
             for i, j in zip(range_i, range_j):
                 move = i, j
+                if move == self.position:
+                    continue
                 if not 0 <= move[0] < 8 or not 0 <= move[1] < 8:
                     break
 
-                if move in ally_piece_pos:
+                if move in all_piece_pos:
+                    protected_sq.append(move)
                     break
 
-                if move in opponent_piece_pos:
-                    legal_moves.append(move)
-                    break
+                protected_sq.append(move)
 
-                legal_moves.append(move)
+        return protected_sq
+
+
+    def find_legal_moves(
+        self,
+        player_1: player.Player,
+        player_2: player.Player,
+        color_to_move: str,
+    ) -> list[Position]:
+        """Return a list containing the positions that are legal to move to."""
+        super().find_legal_moves(player_1, player_2, color_to_move)
+        legal_moves = self.find_protected_squares(player_1, player_2)
+        ally, opponent = self.ally_opponent(player_1, player_2)
+
+        legal_moves = self.filter_friendly_fire(legal_moves, ally)
 
         return self._filter_for_checks(ally=ally,
                                        opponent=opponent,
@@ -359,36 +410,28 @@ class Bishop(Piece):
 class Rook(Piece):
     """Rook class that inherits from Piece."""
 
-    def find_legal_moves(
+    def find_protected_squares(
         self,
         player_1: player.Player,
         player_2: player.Player,
-        color_to_move: str,
     ) -> list[Position]:
-        """Return a list containing the positions that are legal to move to."""
-        legal_moves = super().find_legal_moves(player_1, player_2, color_to_move)
-        ally, opponent = self.ally_opponent(player_1, player_2)
+        """Return a list containing the positions the piece currently protects."""
+        protected_sq = super().find_protected_squares(player_1, player_2)
 
         min_x, max_x = 0, 7
         min_y, max_y = 0, 7
 
-        ally_piece_pos = [
-            piece.get_position() for piece in ally.get_piece_objects()
+        all_piece_pos = [
+            piece.get_position() for piece in player_1.get_piece_objects()
         ]
-        opponent_piece_pos = [
-            piece.get_position() for piece in opponent.get_piece_objects()
+        all_piece_pos += [
+            piece.get_position() for piece in player_2.get_piece_objects()
         ]
 
         for i in range(8):
             if i == self.position[0]:
                 continue
-            if (i, self.position[1]) in ally_piece_pos:
-                if i < self.position[0]:
-                    min_x = i + 1
-                else:
-                    max_x = i - 1
-                    break
-            elif (i, self.position[1]) in opponent_piece_pos:
+            if (i, self.position[1]) in all_piece_pos:
                 if i < self.position[0]:
                     min_x = i
                 else:
@@ -398,13 +441,7 @@ class Rook(Piece):
         for i in range(8):
             if i == self.position[1]:
                 continue
-            if (self.position[0], i) in ally_piece_pos:
-                if i < self.position[1]:
-                    min_y = i + 1
-                else:
-                    max_y = i - 1
-                    break
-            elif (self.position[0], i) in opponent_piece_pos:
+            if (self.position[0], i) in all_piece_pos:
                 if i < self.position[1]:
                     min_y = i
                 else:
@@ -414,12 +451,28 @@ class Rook(Piece):
         for i in range(min_x, max_x+1):
             if i == self.position[0]:
                 continue
-            legal_moves.append((i, self.position[1]))
+            protected_sq.append((i, self.position[1]))
 
         for i in range(min_y, max_y+1):
             if i == self.position[1]:
                 continue
-            legal_moves.append((self.position[0], i))
+            protected_sq.append((self.position[0], i))
+
+        return protected_sq
+
+
+    def find_legal_moves(
+        self,
+        player_1: player.Player,
+        player_2: player.Player,
+        color_to_move: str,
+    ) -> list[Position]:
+        """Return a list containing the positions that are legal to move to."""
+        super().find_legal_moves(player_1, player_2, color_to_move)
+        legal_moves = self.find_protected_squares(player_1, player_2)
+        ally, opponent = self.ally_opponent(player_1, player_2)
+
+        legal_moves = self.filter_friendly_fire(legal_moves, ally)
 
         return self._filter_for_checks(ally=ally,
                                        opponent=opponent,
@@ -430,6 +483,24 @@ class Rook(Piece):
 class Knight(Piece):
     """Knight class that inherits from Piece."""
 
+    def find_protected_squares(
+        self,
+        player_1: player.Player,
+        player_2: player.Player,
+    ) -> list[Position]:
+        """Return a list containing the positions the piece currently protects."""
+        protected_sq = super().find_protected_squares(player_1, player_2)
+
+        for i, j in zip((-2, -2, -1, -1, 1, 1, 2, 2), (1, -1, 2, -2, 2, -2, 1, -1)):
+            move = self.position[0] + i, self.position[1] + j
+            if not 0 <= move[0] < 8 or not 0 <= move[1] < 8:
+                continue
+
+            protected_sq.append(move)
+
+        return protected_sq
+
+
     def find_legal_moves(
         self,
         player_1: player.Player,
@@ -437,16 +508,11 @@ class Knight(Piece):
         color_to_move: str,
     ) -> list[Position]:
         """Return a list containing the positions that are legal to move to."""
-        legal_moves = super().find_legal_moves(player_1, player_2, color_to_move)
+        super().find_legal_moves(player_1, player_2, color_to_move)
+        legal_moves = self.find_protected_squares(player_1, player_2)
         ally, opponent = self.ally_opponent(player_1, player_2)
-        ally_piece_pos = [piece.get_position() for piece in ally.get_piece_objects()]
 
-        for i, j in zip((-2, -2, -1, -1, 1, 1, 2, 2), (1, -1, 2, -2, 2, -2, 1, -1)):
-            move = self.position[0] + i, self.position[1] + j
-            if not 0 <= move[0] < 8 or not 0 <= move[1] < 8 or move in ally_piece_pos:
-                continue
-
-            legal_moves.append(move)
+        legal_moves = self.filter_friendly_fire(legal_moves, ally)
 
         return self._filter_for_checks(ally=ally,
                                        opponent=opponent,
@@ -456,6 +522,26 @@ class Knight(Piece):
 
 class Pawn(Piece):
     """Pawn class that inherits from Piece."""
+
+    def find_protected_squares(
+        self,
+        player_1: player.Player,
+        player_2: player.Player,
+    ) -> list[Position]:
+        """Return a list containing the positions the piece currently protects."""
+        direction = 1 if self.color == 'b' else -1
+        positions = [
+            (self.position[0]+1, self.position[1]+direction),
+            (self.position[0]-1, self.position[1]+direction),
+        ]
+        protected_sq = []
+        for pos in positions:
+            if not 0 <= pos[0] < 8 or not 0 <= pos[1] < 8:
+                continue
+            protected_sq.append(pos)
+
+        return protected_sq
+
 
     def find_legal_moves(
         self,
@@ -546,34 +632,6 @@ class Pawn(Piece):
                                        opponent=opponent,
                                        color_to_move=color_to_move,
                                        moves=legal_moves)
-
-
-    def find_protected_squares(
-        self,
-        player_1: player.Player,
-        player_2: player.Player,
-    ) -> list[Position]:
-        """Return a list containing the positions the pawn currently protects.
-
-        Used in castle checks.
-        """
-        direction = 1 if self.color == 'b' else -1
-        positions = [
-            (self.position[0]+1, self.position[1]+direction),
-            (self.position[0]-1, self.position[1]+direction),
-        ]
-        positions_final = []
-        for pos in positions:
-            if (
-                pos[0] < 0
-                or pos[0] > 7
-                or pos[1] < 0
-                or pos[1] > 7
-            ):
-                continue
-            positions_final.append(pos)
-
-        return positions_final
 
 
 class Queen(Rook, Bishop):
