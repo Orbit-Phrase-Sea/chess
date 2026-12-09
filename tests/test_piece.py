@@ -32,14 +32,14 @@ def  test_piece_has_moved(players_setup, color, piece_type):
     move_count_0 = piece.get_move_count()
     players[color].move_selected_piece(
         players[opponent_color],
-        piece.find_legal_moves(players['w'], players['b'], color)[0],
+        piece.find_legal_moves(players['w'], players['b'])[0],
     )
     has_moved_with_one_move = piece.has_moved()
     move_count_1 = piece.get_move_count()
     players[color].check_for_piece_selection(piece.get_position())
     players[color].move_selected_piece(
         players[opponent_color],
-        piece.find_legal_moves(players['w'], players['b'], color)[0],
+        piece.find_legal_moves(players['w'], players['b'])[0],
     )
 
     assert not has_moved_with_no_move

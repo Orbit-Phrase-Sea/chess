@@ -15,7 +15,7 @@ def test_pawn_first_moves(players_setup, color_to_move, pawn_x):
     players[color_to_move].add_piece(pawn, players[opponent_color])
 
     expected_moves = [(pawn_x, rank+direction), (pawn_x, rank+direction*2)]
-    moves = pawn.find_legal_moves(players['b'], players['w'], color_to_move)
+    moves = pawn.find_legal_moves(players['b'], players['w'])
 
     assert Counter(moves) == Counter(expected_moves)
 
@@ -41,7 +41,7 @@ def test_pawn_captures(players_setup, color_to_move, pawn_x):
         players[color_to_move],
     )
 
-    moves = pawn.find_legal_moves(players['b'], players['w'], color_to_move)
+    moves = pawn.find_legal_moves(players['b'], players['w'])
 
     assert moves == [(pawn_x+1, rank+direction)]
 
@@ -62,7 +62,7 @@ def test_pawn_second_moves(players_setup, color_to_move, pawn_x, forward_squares
     )
 
     expected_moves = [(pawn_x, rank + direction * (1+forward_squares))]
-    moves = pawn.find_legal_moves(players['b'], players['w'], color_to_move)
+    moves = pawn.find_legal_moves(players['b'], players['w'])
 
     assert Counter(moves) == Counter(expected_moves)
 
@@ -118,7 +118,6 @@ def test_captures_en_passant(players_setup, color_to_move, pawn_x):
     moves = pawn.find_legal_moves(
         players['b'],
         players['w'],
-        pawn.get_color(),
     )
 
     players[color_to_move].check_for_piece_selection((pawn_x, rank+direction))
@@ -176,7 +175,6 @@ def test_captures_en_passant_not_next_move(players_setup, color_to_move, pawn_x)
     moves = opponent_pawn.find_legal_moves(
         players['b'],
         players['w'],
-        opponent_pawn.get_color(),
     )
 
     assert moves == expected_moves
@@ -226,7 +224,6 @@ def test_en_passant_creates_discovery(players_setup, ally_color, enemy_pawn_x):
             in ally_pawn.find_legal_moves(
                 players[ally_color],
                 players[opponent_color],
-                ally_color,
             )
     )
 

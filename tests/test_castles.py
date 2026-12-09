@@ -34,7 +34,6 @@ def test_castles_empty_board(players_setup, color_to_move, side):
     king_moves = players[color_to_move].get_king().find_legal_moves(
         players['w'],
         players['b'],
-        color_to_move,
     )
 
     if side == 'queen':
@@ -70,7 +69,6 @@ def test_castles_in_check(players_setup, color_to_move):
     moves = players[color_to_move].get_king().find_legal_moves(
         players['w'],
         players['b'],
-        color_to_move,
     )
 
     assert Counter(moves) == Counter(expected_moves)
@@ -112,7 +110,6 @@ def test_castles_attacked_path(players_setup, color_to_move, attacked_side):
     moves = players[color_to_move].get_king().find_legal_moves(
         players['w'],
         players['b'],
-        color_to_move,
     )
 
     assert Counter(moves) == Counter(expected_moves)
@@ -158,7 +155,6 @@ def test_castles_blocked(players_setup, color_to_move, blocked_side, blocking_co
     moves = players[color_to_move].get_king().find_legal_moves(
         players['w'],
         players['b'],
-        color_to_move,
     )
 
     if blocked_side == 'queen':
@@ -215,7 +211,6 @@ def test_castles_with_moved_king(players_setup, color_to_move):
     moves = players[color_to_move].get_king().find_legal_moves(
         players['b'],
         players['w'],
-        color_to_move,
     )
 
     assert Counter(moves) == Counter(expected_moves)
@@ -251,7 +246,6 @@ def test_castles_with_moved_rook(players_setup, color_to_move, rook_to_move):
     moves = players[color_to_move].get_king().find_legal_moves(
         players['b'],
         players['w'],
-        color_to_move,
     )
 
     assert Counter(moves) == Counter(expected_moves)

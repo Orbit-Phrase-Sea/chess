@@ -26,7 +26,7 @@ class ChessApp:
     def __init__(
             self,
             white_type: str='h',
-        black_type: str='h',
+            black_type: str='h',
             first_init: bool=True,
     ) -> None:
         """Chess app initial setup.
@@ -182,9 +182,9 @@ class ChessApp:
                         square_position
                     )
                     and self.players[self.color_to_move].move_selected_piece(
-                            self.players[self.opponent_color],
-                            square_position,
-                        )
+                        self.players[self.opponent_color],
+                        square_position,
+                    )
                     ):
                         if self.players[self.color_to_move].is_to_promote():
                             self.promotion_in_progress = True
@@ -228,7 +228,6 @@ class ChessApp:
             for move in selected_piece.find_legal_moves(
                 self.players['b'],
                 self.players['w'],
-                self.color_to_move,
             ):
                 pygame.draw.circle(
                     self.screen,
@@ -263,7 +262,10 @@ class ChessApp:
                 continue
 
             # Random player move
-            if type(self.players[self.color_to_move]) in [RandomPlayer, GreedyRandomPlayer]:
+            if type(self.players[self.color_to_move]) in [
+                RandomPlayer,
+                GreedyRandomPlayer,
+            ]:
                 if self.players[self.color_to_move].play_random_move(
                     self.players[self.opponent_color]
                 ):
@@ -282,7 +284,6 @@ class ChessApp:
                 ally=self.players[self.color_to_move],
                 opponent=self.players[self.opponent_color],
                 position=king.get_position(),
-                color_to_move=self.color_to_move,
             )
             if in_check:
                 self.display_change = True
@@ -293,7 +294,6 @@ class ChessApp:
                 if piece.find_legal_moves(
                     self.players['w'],
                     self.players['b'],
-                    self.color_to_move,
                 ):
                     break
 

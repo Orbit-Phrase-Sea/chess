@@ -33,7 +33,6 @@ def test_edge_king_moves(players_setup, color_to_move):
     moves = players[color_to_move].get_king().find_legal_moves(
         players['w'],
         players['b'],
-        color_to_move,
     )
 
     assert Counter(moves) == Counter(expected_moves)
@@ -71,7 +70,6 @@ def test_middle_king_moves(players_setup, color_to_move):
     moves = players[color_to_move].get_king().find_legal_moves(
         players['w'],
         players['b'],
-        color_to_move,
     )
 
     assert Counter(moves) == Counter(expected_moves)

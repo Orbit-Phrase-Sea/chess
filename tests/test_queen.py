@@ -29,6 +29,6 @@ def test_queen_basic_moves(players_setup, color_to_move):
         if i+1 != queen_pos[0]:
             expected_moves.append((i+1, 7-i))
 
-    moves = queen.find_legal_moves(players['b'], players['w'], color_to_move)
+    moves = queen.find_legal_moves(players['b'], players['w'])
     assert Counter(moves) == Counter(expected_moves)
 

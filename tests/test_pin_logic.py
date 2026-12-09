@@ -17,7 +17,7 @@ def test_pin_1(players_setup, color_to_move):
         players[opponent_color],
     )
 
-    moves = pawn.find_legal_moves(players['b'], players['w'], color_to_move)
+    moves = pawn.find_legal_moves(players['b'], players['w'])
 
     assert not moves
 
@@ -31,7 +31,7 @@ def test_pin_2(players_setup, color_to_move):
     players[color_to_move].add_piece(queen, players[opponent_color])
     players[opponent_color].add_piece(rook, players[opponent_color])
 
-    moves = queen.find_legal_moves(players['b'], players['w'], color_to_move)
+    moves = queen.find_legal_moves(players['b'], players['w'])
     expected_moves = [(4, 3), (4, 4), (4, 1 if color_to_move == 'b' else 6)]
 
     assert Counter(moves) == Counter(expected_moves)
@@ -48,10 +48,10 @@ def test_pin_3(players_setup, color_to_move):
     players[color_to_move].add_piece(knight_2, players[opponent_color])
 
     knight_1_has_moves = bool(
-        knight_1.find_legal_moves(players['b'], players['w'], color_to_move)
+        knight_1.find_legal_moves(players['b'], players['w'])
     )
     knight_2_has_moves = bool(
-        knight_2.find_legal_moves(players['b'], players['w'], color_to_move)
+        knight_2.find_legal_moves(players['b'], players['w'])
     )
 
     assert knight_1_has_moves

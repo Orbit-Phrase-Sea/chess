@@ -4,6 +4,7 @@ All players are defined here.
 """
 
 from __future__ import annotations
+
 from dataclasses import dataclass
 from dataclasses import replace
 import random
@@ -257,7 +258,6 @@ class Player:
             ally=opponent,
             opponent=self,
             position=opponent.get_king().get_position(),
-            color_to_move=opponent.get_color(),
         ):
             move_log_algebraic += '+'
         self.move_history_algebraic.append(move_log_algebraic)
@@ -409,7 +409,6 @@ class Player:
             ally=opponent,
             opponent=self,
             position=opponent.get_king().get_position(),
-            color_to_move=opponent.get_color(),
         ):
             self.move_history_algebraic[-1] += '+'
 
@@ -437,7 +436,7 @@ class Player:
                 or type(piece) is not type(piece_to_move)
             ):
                 continue
-            if move in piece.find_legal_moves(self, opponent, self.color):
+            if move in piece.find_legal_moves(self, opponent):
                 pieces_to_check.append(piece)
 
         x_diff_count = 0
@@ -595,7 +594,7 @@ class RandomPlayer(Player):
         """Play a random legal move."""
         movable_pieces = []
         for piece in self.active_piece_list:
-            if piece.find_legal_moves(self, opponent, self.color):
+            if piece.find_legal_moves(self, opponent):
                 movable_pieces.append(piece)
 
         if not movable_pieces:
@@ -605,7 +604,7 @@ class RandomPlayer(Player):
         assert isinstance(self.selected_piece, Piece)
 
         random_move = random.choice(
-            self.selected_piece.find_legal_moves(self, opponent, self.color)
+            self.selected_piece.find_legal_moves(self, opponent)
         )
         self.selected_piece.set_selected(True)
 
@@ -639,7 +638,7 @@ class GreedyRandomPlayer(Player):
         movable_pieces = []
         avail_captures: dict[Piece, list[Position]] = {}
         for piece in self.active_piece_list:
-            piece_moves = piece.find_legal_moves(self, opponent, self.color)
+            piece_moves = piece.find_legal_moves(self, opponent)
             if not piece_moves:
                 continue
             for move in piece_moves:
@@ -665,7 +664,7 @@ class GreedyRandomPlayer(Player):
 
         if not avail_captures:
             random_move = random.choice(
-                self.selected_piece.find_legal_moves(self, opponent, self.color)
+                self.selected_piece.find_legal_moves(self, opponent)
             )
         else:
             random_move = random.choice(avail_captures[self.selected_piece])

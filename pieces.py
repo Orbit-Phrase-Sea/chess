@@ -49,7 +49,7 @@ class Piece:
         """Move to position and return 0 if the move was performed, else 1."""
         if (
             not self.is_selected()
-            or position not in self.find_legal_moves(player_1, player_2, self.color)
+            or position not in self.find_legal_moves(player_1, player_2)
         ):
             return 1
 
@@ -62,12 +62,8 @@ class Piece:
         self,
         player_1: player.Player,
         player_2: player.Player,
-        color_to_move: str,
     ) -> list[Position]:
         """Return a list containing the positions that are legal to move to."""
-        if color_to_move != 'b' and color_to_move != 'w':
-            raise ValueError('color_to_move must be "w" or "b"')
-
         return []
 
 
@@ -108,12 +104,8 @@ class Piece:
         ally: player.Player,
         opponent: player.Player,
         position: Position,
-        color_to_move: str,
     ) -> bool:
         """Return True if moving to position puts ally in check, else return False."""
-        if self.color != color_to_move:
-            return False
-
         position_bak = self.get_position()
         self.set_position(position)
 
@@ -125,13 +117,10 @@ class Piece:
 
         king_position = ally.get_king().get_position()
         for opponent_piece in opponent.get_piece_objects():
-
             if opponent_piece.get_position() == self.position:
                 continue
 
-            if king_position in opponent_piece.find_legal_moves(ally,
-                                                                opponent,
-                                                                color_to_move):
+            if king_position in opponent_piece.find_protected_squares(ally, opponent):
                 self.set_position(position_bak)
                 if captured_idx is not None:
                     opponent.get_piece_objects().insert(captured_idx, captured_piece)
@@ -148,7 +137,6 @@ class Piece:
         *,
         ally: player.Player,
         opponent: player.Player,
-        color_to_move: str,
         moves: list,
     ) -> list[Position]:
         """Filter moves and return the ones that don't put ally in check."""
@@ -156,8 +144,7 @@ class Piece:
         for move in moves:
             if self.check_for_checks(ally=ally,
                                      opponent=opponent,
-                                     position=move,
-                                     color_to_move=color_to_move):
+                                     position=move):
                 continue
             filtered_moves.append(move)
 
@@ -271,25 +258,22 @@ class King(Piece):
         self,
         player_1: player.Player,
         player_2: player.Player,
-        color_to_move: str,
     ) -> list[Position]:
         """Return a list containing the positions that are legal to move to."""
-        super().find_legal_moves(player_1, player_2, color_to_move)
+        super().find_legal_moves(player_1, player_2)
         legal_moves = self.find_protected_squares(player_1, player_2)
         ally, opponent = self.ally_opponent(player_1, player_2)
 
 
         legal_moves = self.filter_friendly_fire(legal_moves, ally)
 
-        if color_to_move == self.color:
-            if self.castles_legality_check(ally=ally, opponent=opponent, side='k'):
-                legal_moves.append((self.position[0]+2, self.position[1]))
-            if self.castles_legality_check(ally=ally, opponent=opponent, side='q'):
-                legal_moves.append((self.position[0]-2, self.position[1]))
+        if self.castles_legality_check(ally=ally, opponent=opponent, side='k'):
+            legal_moves.append((self.position[0]+2, self.position[1]))
+        if self.castles_legality_check(ally=ally, opponent=opponent, side='q'):
+            legal_moves.append((self.position[0]-2, self.position[1]))
 
         return self._filter_for_checks(ally=ally,
                                        opponent=opponent,
-                                       color_to_move=color_to_move,
                                        moves=legal_moves)
 
 
@@ -340,7 +324,7 @@ class King(Piece):
             if type(piece) is Pawn:
                 protected_squares = piece.find_protected_squares(ally, opponent)
             else:
-                protected_squares = piece.find_legal_moves(ally, opponent, self.color)
+                protected_squares = piece.find_legal_moves(ally, opponent)
             for position in king_path + [(4, rank)]:
                 if position in protected_squares:
                     return False
@@ -392,10 +376,9 @@ class Bishop(Piece):
         self,
         player_1: player.Player,
         player_2: player.Player,
-        color_to_move: str,
     ) -> list[Position]:
         """Return a list containing the positions that are legal to move to."""
-        super().find_legal_moves(player_1, player_2, color_to_move)
+        super().find_legal_moves(player_1, player_2)
         legal_moves = self.find_protected_squares(player_1, player_2)
         ally, opponent = self.ally_opponent(player_1, player_2)
 
@@ -403,7 +386,6 @@ class Bishop(Piece):
 
         return self._filter_for_checks(ally=ally,
                                        opponent=opponent,
-                                       color_to_move=color_to_move,
                                        moves=legal_moves)
 
 
@@ -465,10 +447,9 @@ class Rook(Piece):
         self,
         player_1: player.Player,
         player_2: player.Player,
-        color_to_move: str,
     ) -> list[Position]:
         """Return a list containing the positions that are legal to move to."""
-        super().find_legal_moves(player_1, player_2, color_to_move)
+        super().find_legal_moves(player_1, player_2)
         legal_moves = self.find_protected_squares(player_1, player_2)
         ally, opponent = self.ally_opponent(player_1, player_2)
 
@@ -476,7 +457,6 @@ class Rook(Piece):
 
         return self._filter_for_checks(ally=ally,
                                        opponent=opponent,
-                                       color_to_move=color_to_move,
                                        moves=legal_moves)
 
 
@@ -505,10 +485,9 @@ class Knight(Piece):
         self,
         player_1: player.Player,
         player_2: player.Player,
-        color_to_move: str,
     ) -> list[Position]:
         """Return a list containing the positions that are legal to move to."""
-        super().find_legal_moves(player_1, player_2, color_to_move)
+        super().find_legal_moves(player_1, player_2)
         legal_moves = self.find_protected_squares(player_1, player_2)
         ally, opponent = self.ally_opponent(player_1, player_2)
 
@@ -516,7 +495,6 @@ class Knight(Piece):
 
         return self._filter_for_checks(ally=ally,
                                        opponent=opponent,
-                                       color_to_move=color_to_move,
                                        moves=legal_moves)
 
 
@@ -528,7 +506,10 @@ class Pawn(Piece):
         player_1: player.Player,
         player_2: player.Player,
     ) -> list[Position]:
-        """Return a list containing the positions the piece currently protects."""
+        """Return a list containing the positions the pawn currently protects.
+
+        En-passant not included.
+        """
         direction = 1 if self.color == 'b' else -1
         positions = [
             (self.position[0]+1, self.position[1]+direction),
@@ -547,10 +528,9 @@ class Pawn(Piece):
         self,
         player_1: player.Player,
         player_2: player.Player,
-        color_to_move: str,
     ) -> list[Position]:
         """Return a list containing the positions that are legal to move to."""
-        legal_moves = super().find_legal_moves(player_1, player_2, color_to_move)
+        legal_moves = super().find_legal_moves(player_1, player_2)
         ally, opponent = self.ally_opponent(player_1, player_2)
 
         ally_piece_pos = [piece.get_position() for piece in ally.get_piece_objects()]
@@ -573,8 +553,7 @@ class Pawn(Piece):
             en_passant_capturable = opponent.get_move_history()[-1].new
 
         if (
-            color_to_move == self.get_color() # do not perform en-passant check it's not our turn.
-            and en_passant_capturable is not None
+            en_passant_capturable is not None
             and en_passant_capturable[1] == self.position[1]
             and abs(en_passant_capturable[0]-self.position[0]) == 1
         ):
@@ -592,7 +571,6 @@ class Pawn(Piece):
                     en_passant_capturable[0],
                     self.position[1]+direction,
                 ),
-                color_to_move=color_to_move,
             ):
                 legal_moves.append( # En-passant is possible, add the move.
                     (
@@ -630,7 +608,6 @@ class Pawn(Piece):
 
         return self._filter_for_checks(ally=ally,
                                        opponent=opponent,
-                                       color_to_move=color_to_move,
                                        moves=legal_moves)
 
 

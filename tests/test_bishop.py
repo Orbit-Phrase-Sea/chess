@@ -16,7 +16,6 @@ def test_bishop_edge_moves(players_setup, color_to_move):
     moves = players[color_to_move].get_piece_objects()[-1].find_legal_moves(
         players['w'],
         players['b'],
-        color_to_move,
     )
 
     assert Counter(moves) == Counter(expected_moves)
@@ -46,7 +45,6 @@ def test_bishop_with_piece(players_setup, color_to_move, blocking_piece_color):
     moves = players[color_to_move].get_piece_objects()[1].find_legal_moves(
         players['w'],
         players['b'],
-        color_to_move,
     )
 
     assert Counter(moves) == Counter(expected_moves)
@@ -68,7 +66,6 @@ def test_bishop_with_piece_2(players_setup, color_to_move, blocking_piece_color)
     moves = players[color_to_move].get_piece_objects()[1].find_legal_moves(
         players['w'],
         players['b'],
-        color_to_move,
     )
 
     assert moves == expected_moves

@@ -14,14 +14,14 @@ def test_checkmate_1(players_setup):
 
     black_has_no_moves = True
     for piece in players['b'].get_piece_objects():
-        if piece.find_legal_moves(players['w'], players['b'], 'b'):
+        if piece.find_legal_moves(players['w'], players['b']):
             black_has_no_moves = False
             break
 
     black_in_check = False
     b_king_pos = players['b'].get_king().get_position()
     for piece in players['w'].get_piece_objects():
-        if b_king_pos in piece.find_legal_moves(players['b'], players['w'], 'b'):
+        if b_king_pos in piece.find_legal_moves(players['b'], players['w']):
             black_in_check = True
             break
 
