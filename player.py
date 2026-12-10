@@ -255,9 +255,9 @@ class Player:
 
         # Add check in algebraic notation.
         if opponent.get_king().check_for_checks(
-            ally=opponent,
-            opponent=self,
-            position=opponent.get_king().get_position(),
+            opponent,
+            self,
+            opponent.get_king().get_position(),
         ):
             move_log_algebraic += '+'
         self.move_history_algebraic.append(move_log_algebraic)
@@ -406,9 +406,9 @@ class Player:
             promoted_to=options[promotion_id-1],
         )
         if opponent.get_king().check_for_checks(
-            ally=opponent,
-            opponent=self,
-            position=opponent.get_king().get_position(),
+            opponent,
+            self,
+            opponent.get_king().get_position(),
         ):
             self.move_history_algebraic[-1] += '+'
 

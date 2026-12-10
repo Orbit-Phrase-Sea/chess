@@ -64,7 +64,11 @@ class Piece:
         player_2: player.Player,
     ) -> list[Position]:
         """Return a list containing the positions that are legal to move to."""
-        return []
+        ally, opponent = self.ally_opponent(player_1, player_2)
+        legal_moves = self.find_protected_squares(player_1, player_2)
+        legal_moves = self.filter_friendly_fire(legal_moves, ally)
+
+        return self._filter_for_checks(ally, opponent, legal_moves)
 
 
     def find_protected_squares(
@@ -100,12 +104,12 @@ class Piece:
 
     def check_for_checks(
         self,
-        *,
-        ally: player.Player,
-        opponent: player.Player,
+        player_1: player.Player,
+        player_2: player.Player,
         position: Position,
     ) -> bool:
         """Return True if moving to position puts ally in check, else return False."""
+        ally, opponent = self.ally_opponent(player_1, player_2)
         position_bak = self.get_position()
         self.set_position(position)
 
@@ -134,17 +138,14 @@ class Piece:
 
     def _filter_for_checks(
         self,
-        *,
-        ally: player.Player,
-        opponent: player.Player,
+        player_1: player.Player,
+        player_2: player.Player,
         moves: list,
     ) -> list[Position]:
         """Filter moves and return the ones that don't put ally in check."""
         filtered_moves = []
         for move in moves:
-            if self.check_for_checks(ally=ally,
-                                     opponent=opponent,
-                                     position=move):
+            if self.check_for_checks(player_1, player_2, move):
                 continue
             filtered_moves.append(move)
 
@@ -157,6 +158,9 @@ class Piece:
         player_2: player.Player,
         ) -> tuple[player.Player, player.Player]:
         """Take two players and return tuple(ally, opponent)."""
+        if player_1.get_color() == player_2.get_color():
+            raise ValueError('players must be of different color')
+
         if player_1.get_color() == self.color:
             return player_1, player_2
 
@@ -260,28 +264,20 @@ class King(Piece):
         player_2: player.Player,
     ) -> list[Position]:
         """Return a list containing the positions that are legal to move to."""
-        super().find_legal_moves(player_1, player_2)
-        legal_moves = self.find_protected_squares(player_1, player_2)
-        ally, opponent = self.ally_opponent(player_1, player_2)
+        legal_moves = super().find_legal_moves(player_1, player_2)
 
-
-        legal_moves = self.filter_friendly_fire(legal_moves, ally)
-
-        if self.castles_legality_check(ally=ally, opponent=opponent, side='k'):
+        if self.castles_legality_check(player_1, player_2, side='k'):
             legal_moves.append((self.position[0]+2, self.position[1]))
-        if self.castles_legality_check(ally=ally, opponent=opponent, side='q'):
+        if self.castles_legality_check(player_1, player_2, side='q'):
             legal_moves.append((self.position[0]-2, self.position[1]))
 
-        return self._filter_for_checks(ally=ally,
-                                       opponent=opponent,
-                                       moves=legal_moves)
+        return legal_moves
 
 
     def castles_legality_check(
         self,
-        *,
-        ally: player.Player,
-        opponent: player.Player,
+        player_1: player.Player,
+        player_2: player.Player,
         side: str,
     ) -> bool:
         """Return True if castles towards side is legal, else False.
@@ -295,6 +291,7 @@ class King(Piece):
         if self.has_moved():
             return False
 
+        ally, opponent = self.ally_opponent(player_1, player_2)
         rank = 0 if self.color == 'b' else 7
         rook_check_passed = False
         if side == 'k':
@@ -372,23 +369,6 @@ class Bishop(Piece):
         return protected_sq
 
 
-    def find_legal_moves(
-        self,
-        player_1: player.Player,
-        player_2: player.Player,
-    ) -> list[Position]:
-        """Return a list containing the positions that are legal to move to."""
-        super().find_legal_moves(player_1, player_2)
-        legal_moves = self.find_protected_squares(player_1, player_2)
-        ally, opponent = self.ally_opponent(player_1, player_2)
-
-        legal_moves = self.filter_friendly_fire(legal_moves, ally)
-
-        return self._filter_for_checks(ally=ally,
-                                       opponent=opponent,
-                                       moves=legal_moves)
-
-
 class Rook(Piece):
     """Rook class that inherits from Piece."""
 
@@ -443,23 +423,6 @@ class Rook(Piece):
         return protected_sq
 
 
-    def find_legal_moves(
-        self,
-        player_1: player.Player,
-        player_2: player.Player,
-    ) -> list[Position]:
-        """Return a list containing the positions that are legal to move to."""
-        super().find_legal_moves(player_1, player_2)
-        legal_moves = self.find_protected_squares(player_1, player_2)
-        ally, opponent = self.ally_opponent(player_1, player_2)
-
-        legal_moves = self.filter_friendly_fire(legal_moves, ally)
-
-        return self._filter_for_checks(ally=ally,
-                                       opponent=opponent,
-                                       moves=legal_moves)
-
-
 class Knight(Piece):
     """Knight class that inherits from Piece."""
 
@@ -479,23 +442,6 @@ class Knight(Piece):
             protected_sq.append(move)
 
         return protected_sq
-
-
-    def find_legal_moves(
-        self,
-        player_1: player.Player,
-        player_2: player.Player,
-    ) -> list[Position]:
-        """Return a list containing the positions that are legal to move to."""
-        super().find_legal_moves(player_1, player_2)
-        legal_moves = self.find_protected_squares(player_1, player_2)
-        ally, opponent = self.ally_opponent(player_1, player_2)
-
-        legal_moves = self.filter_friendly_fire(legal_moves, ally)
-
-        return self._filter_for_checks(ally=ally,
-                                       opponent=opponent,
-                                       moves=legal_moves)
 
 
 class Pawn(Piece):
@@ -530,7 +476,8 @@ class Pawn(Piece):
         player_2: player.Player,
     ) -> list[Position]:
         """Return a list containing the positions that are legal to move to."""
-        legal_moves = super().find_legal_moves(player_1, player_2)
+        super().find_legal_moves(player_1, player_2)
+        legal_moves = []
         ally, opponent = self.ally_opponent(player_1, player_2)
 
         ally_piece_pos = [piece.get_position() for piece in ally.get_piece_objects()]
@@ -565,12 +512,9 @@ class Pawn(Piece):
                 assert False # This should not be reached.
 
             if not self.check_for_checks( # Check if capturing puts ally in check.
-                ally=ally,
-                opponent=opponent,
-                position=(
-                    en_passant_capturable[0],
-                    self.position[1]+direction,
-                ),
+                ally,
+                opponent,
+                (en_passant_capturable[0], self.position[1]+direction),
             ):
                 legal_moves.append( # En-passant is possible, add the move.
                     (
@@ -595,20 +539,14 @@ class Pawn(Piece):
                 legal_moves.append(possible_moves[1])
 
         # Check capture moves (not en-passant)
-        possible_moves = [
-                (self.position[0]+1, self.position[1]+direction*1),
-                (self.position[0]-1, self.position[1]+direction*1)
-                ]
-        for move in possible_moves:
+        for move in self.find_protected_squares(ally, opponent):
             if not -1 < move[0] < 8 or not -1 < move[1] < 8:
                 continue
 
             if move in opponent_piece_pos:
                 legal_moves.append(move)
 
-        return self._filter_for_checks(ally=ally,
-                                       opponent=opponent,
-                                       moves=legal_moves)
+        return self._filter_for_checks(ally, opponent, legal_moves)
 
 
 class Queen(Rook, Bishop):

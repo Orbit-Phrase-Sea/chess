@@ -281,9 +281,9 @@ class ChessApp:
             assert isinstance(king, King)
 
             in_check = king.check_for_checks(
-                ally=self.players[self.color_to_move],
-                opponent=self.players[self.opponent_color],
-                position=king.get_position(),
+                self.players[self.color_to_move],
+                self.players[self.opponent_color],
+                king.get_position(),
             )
             if in_check:
                 self.display_change = True
