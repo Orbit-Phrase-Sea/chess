@@ -100,10 +100,7 @@ cd chess
 ```bash
 pip install -r requirements.txt
 ```
-or for contributing:
-```bash
-pip install -r requirements-dev.txt
-```
+*For contributors:* ```pip install -r requirements-dev.txt```
 
 ## Usage
 
@@ -111,6 +108,24 @@ pip install -r requirements-dev.txt
 
 ```bash
 python main.py
+```
+Playing with Bots
+
+You can specify the player types using command-line arguments:
+
+    h: Human
+    r: Random Bot
+    g: GreedyRandom Bot
+
+Examples:
+
+- White (Human) vs Black (Greedy Bot):
+```bash
+python main.py --white h --black g
+```
+- White (Random AI) vs Black (Greedy AI):
+```bash
+python main.py --white r --black g
 ```
 
 The game will launch in a window. White moves first.
@@ -127,7 +142,9 @@ python -m pytest
 |--------|-----------|
 | **Select Piece** | Left-click on a piece |
 | **Move Piece** | Left-click on a highlighted legal square |
+| **Undo Last Move** | `BACKSPACE` |
 | **Promote Pawn** | Press `1` (Queen), `2` (Rook), `3` (Knight), or `4` (Bishop) when prompted |
+| **Restart Game** | `SPACE` (only after game is over)|
 | **Quit Game** | Press `ESC` or close the window |
 
 ### Game Flow
@@ -137,7 +154,8 @@ python -m pytest
 3. **Special Moves**: Castling and en passant are performed as normal moves
    - Click the king and then the castling square. The rook moves automatically during castling.
    - Click a pawn's diagonal square to capture en passant. When a pawn reaches the back rank, a promotion prompt appears and you press 1–4 to choose the piece.
-4. **Game End**: The game detects checkmate or stalemate automatically and displays the result
+4. **Undo**: Use `BACKSPACE` to revert the move. The game correctly restores the previous state, including pieces captured via en passant.
+5. **Game End**: The game detects checkmate or stalemate automatically and displays the result. Press `SPACE` to start a new round.
 
 ## Architecture
 
@@ -161,29 +179,17 @@ python -m pytest
 
 ### main.py
 
-**Purpose**: Entry point and game loop. Manages the Pygame interface, event handling, and game state.
+**Purpose**: Entry point and game loop.
 
 **Key Components**:
+- **ChessApp Class**: Manages the Pygame window, asset loading, and the main `run()` loop.
+- **Event Handling**: Maps keyboard inputs (`BACKSPACE`, `SPACE`, `1-4`, `ESC`) and mouse clicks to game actions.
+- **Bot Orchestration**: Detects if the current player is a bot and triggers the right method automatically.
+- **Scorekeeping**: Tracks wins, losses, and draws across multiple rounds.
 - **Display Setup**: Initializes Pygame window with title and FPS capping
 - **Asset Loading**: Loads board image, check indicator, and all piece images
-- **Game Loop**: Continuous loop that:
-  - Processes mouse clicks to select and move pieces
-  - Detects check, checkmate, and stalemate
-  - Renders the board and pieces
-  - Handles pawn promotion prompts
-- **Event Handling**: 
-  - Left-click for piece selection/movement
-  - Keyboard input (1–4) for promotion selection
-  - ESC key or window close to quit
-- **Move Counter**: Tracks full moves (half-moves divided by 2)
-
-**Key Variables**:
-- `color_to_move`: Current player's color ('w' or 'b')
-- `game_over`: Boolean flag for game completion
-- `promotion_in_progress`: Flag indicating pawn promotion in progress
 
 ### pieces.py
-
 **Purpose**: Defines all chess piece classes and movement logic.
 
 **Special Features**:
@@ -191,13 +197,16 @@ python -m pytest
 - **Pawn**: Handles forward moves, captures, en passant, and promotion detection
 - **All Pieces**: Check filtering ensures no move leaves the player in check
 
-### player.py
 
-**Purpose**: Manages a single player's state, pieces, and piece interactions.
+### player.py
+**Purpose**: Manages player state, piece collections, and move history.
+- **MoveSnap**: A frozen dataclass that captures every detail of a move to enable precise undo functionality.
+- **Player**: Manages the `active_piece_list` and the algebraic notation move history.
+- **Bot Subclasses**: `RandomPlayer` and `GreedyRandomPlayer` extend the base `Player` to automate move selection.
 
 **Key Components**:
 - `Player.__init__(color, piece_setup)`: Initializes player with optional piece configurations
-  - `'default'`: Standard chess starting position (king, queen, rooks, bishops, knights, pawns)
+  - `'default'`: Standard chess starting position
   - `'king'`: Only king (useful for testing)
   - `'empty'`: No pieces (useful for custom board setups)
 - **Piece Management**: Maintains `active_piece_list` of all player's pieces
@@ -216,25 +225,12 @@ python -m pytest
 - `set_en_passant_capturable()` / `get_en_passant_capturable()`: En passant state tracking
 
 **Special Features**:
-- **Move History**: Stores algebraic notation of all moves in `move_history`
+- **Move History**: Stores algebraic notation of all moves in `move_history_algebraic`
 - **En Passant Tracking**: Automatically detects and marks pawns vulnerable to en passant after two-square moves
 - **Castling Automation**: Automatically moves the rook when the king castles
 
 ### constants.py
-
-**Purpose**: Centralized display configuration.
-
-**Display Class** (frozen dataclass):
-```python
-WIDTH: int = 800      # Game window width in pixels
-HEIGHT: int = 800     # Game window height in pixels
-FPS: int = 20         # Frame rate cap
-```
-
-These constants are used throughout `main.py` for:
-- Window initialization
-- Board and piece positioning
-- Mouse click coordinate mapping to board squares
+**Purpose**: Centralized display and theme configuration.
 
 ---
 
@@ -284,7 +280,7 @@ black = Player('b', piece_setup='empty')
 | Case | Implementation |
 |------|-----------------|
 | **Castling** | `King.castles_legality_check()` validates: king/rook not moved, clear path, king not in/through check |
-| **En Passant** | Pawn tracks `opponent.en_passant_capturable`; diagonal move to empty square captures the pawn |
+| **En Passant** | Pawn tracks `opponent.move_history`; diagonal move to empty square captures the pawn |
 | **Pawn Promotion** | `Player.is_to_promote()` detects rank 7/0 pawns; `Player.promote()` replaces pawn with selected piece |
 | **Check/Checkmate** | `King.check_for_checks()` tests if king is under attack; checkmate = check + no legal moves |
 
@@ -311,7 +307,6 @@ Contributions are welcome! The codebase is well-structured for extension:
 ## Future Enhancement Ideas
 
 - **AI Opponent**: Minimax or neural network-based chess engine
-- **Move Undo/Redo**: Store and revert game states
 - **PGN Export/Import**: Save and load games in standard notation
 - **Network Play**: Multiplayer over sockets or WebSockets
 - **Opening Book**: Integrate recognized opening variations
